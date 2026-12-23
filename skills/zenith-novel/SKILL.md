@@ -3,7 +3,7 @@ name: zenith-novel
 description: 日本語の小説とゲームシナリオを、設計・執筆・改稿・検査する執筆エンジン。文庫向けの長編や短編、連載の続き、二次創作、群像劇、戦闘場面、台詞枠と選択肢のある台本、キャラクターストーリー、ボイス台詞、アイテム文に使う。Use when the user asks to write, continue, plan, revise or review Japanese (or English) fiction, light novels, fanfiction, or game scenarios, dialogue scripts, branching choices and character stories. Not for translation-only, business writing or code.
 license: MIT
 metadata:
-  version: "1.3.0"
+  version: "1.4.0"
   hermes:
     tags: [fiction, novel, japanese, game-scenario, screenwriting, editing]
 ---
@@ -23,6 +23,7 @@ metadata:
 | 謎解き、恋愛、怪異、サスペンス、異能・異世界、喜劇、日常・お仕事 | 上の行に加えて `references/genre.md` の該当する節 | |
 | ゲーム台本、選択肢、ボイス、キャラクターストーリー、アイテム文 | `references/scenario-craft.md` | 検査や書き出しをするなら `scenario-format.md`。会話・群像・戦闘は上と同じ |
 | 連載の続き、二次創作、クロスオーバー | `references/continuity.md`、`references/workflow.md` | 原作との分岐・知識状態・ルール衝突 `crossover.md`、`dialogue.md` |
+| キャラ作品、原作キャラの声の再現、キャラ索引の検索 | `references/zenith-engine.md` | 声の外挿規律 `crossover.md`、感情の分類と弧 `emotion.md` |
 | 改稿・推敲 | `references/revision.md` | 弱い箇所に対応する資料 |
 | 講評・比較 | `references/rubric.md`、`references/evaluation.md` | `revision.md`、感情の分類と弧 `emotion.md` |
 
@@ -46,7 +47,7 @@ metadata:
 
 ## 4　道具で確かめる（任意）
 
-秘密・所持品・行動順の管理が必要な時、連載、分岐台本に使う。単発の場面では省いてよい。Python 3.10以上の標準機能だけで動き、通信しない。
+秘密・所持品・行動順の管理が必要な時、連載、分岐台本に使う。単発の場面では省いてよい。Python 3.10以上の標準機能だけで動き、通信しない。キャラ作品で原作キャラの声に根拠が要る時は、内蔵の ZENITH Engine（下記 `engine`）を使う。
 
 ```sh
 python3 SKILL_DIR/scripts/zenith.py init scene.json                       # 場面設定のひな形
@@ -57,6 +58,15 @@ python3 SKILL_DIR/scripts/zenith.py script check scene.json script.json   # 台�
 python3 SKILL_DIR/scripts/zenith.py script render script.json --format md # 読み合わせ用。csv は収録・翻訳用
 python3 SKILL_DIR/scripts/zenith.py threads threads.json                  # 長編の伏線・約束の返し忘れ
 python3 SKILL_DIR/scripts/zenith.py blind a.txt b.txt --out evaluation    # 書き手を伏せた比較
+```
+
+**ZENITH Engine（キャラ作品ではこちらを使う）**：原作キャラの索引検索と声の再現のための内蔵構成要素。サービス（リポジトリの `services/zenith-engine/`、Spring Boot）は利用者が手元で起動する任意のローカル連携で、索引は利用者が自分の資料から手元で作る。通信するのはこの `engine` コマンドだけで、相手は自分のローカルサービスに限る。サービスが無くても上の道具は全部動く。作法は `references/zenith-engine.md`。
+
+```sh
+python3 SKILL_DIR/scripts/zenith.py engine status                 # サービスの稼働と索引の規模
+python3 SKILL_DIR/scripts/zenith.py engine characters             # 索引のキャラ一覧（複数作品をまたいで1件）
+python3 SKILL_DIR/scripts/zenith.py engine search 灯台 --character minato  # 話者帰属つき台詞の検索
+python3 SKILL_DIR/scripts/zenith.py engine voice minato           # 声の実測プロファイルと出所つきサンプル
 ```
 
 - ひな形は見本なので、中身をすべて置き換える。作業フォルダは公開リポジトリの外に置く。

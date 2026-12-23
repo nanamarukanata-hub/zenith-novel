@@ -1,6 +1,6 @@
 {
   "name": "zenith-novel",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Japanese-first fiction engine for paperback-style novels and character-driven game scenarios. Plans scenes, writes with craft guides, and checks viewpoint, secrets, voice and script structure. No API key, pip install or other plugin needed.",
   "author": {"name": "PROJECT OMEGA contributors"},
   "homepage": "https://github.com/nanamarukanata-hub/zenith-novel",

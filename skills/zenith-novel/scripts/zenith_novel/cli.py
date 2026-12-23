@@ -1,4 +1,8 @@
-"""Plan and check novels and game scripts locally. No network access and no model calls."""
+"""Plan and check novels and game scripts locally. No model calls.
+
+Every command works offline except `engine`, which talks only to the user's
+own local ZENITH Engine service (services/zenith-engine) when it is running.
+"""
 import argparse
 import json
 from pathlib import Path
@@ -11,6 +15,7 @@ try:
 except ImportError:
     YAML_ERROR = ValueError
 
+from . import engine as chara_engine
 from .binding import bind, load, lookup, read_text, request
 from .hosts import STUDIO, adapt, bundle, routes
 from .ingest import ingest
@@ -68,6 +73,26 @@ def options():
     a.add_argument("--length", type=int, nargs=2, metavar=("MIN", "MAX"), help="allowed characters")
     a.add_argument("--forbid", nargs="+", default=[], metavar="WORD", help="words the request rules out")
     sub.add_parser("threads", help="audit a long-form ledger of promises and clues").add_argument("ledger")
+    eng = sub.add_parser("engine", help="query the local ZENITH Engine character index (optional service)").add_subparsers(
+        dest="action", required=True)
+    for key, help_ in (("status", "engine service health and index size"),
+                       ("characters", "characters in the index, grouped across works")):
+        a = eng.add_parser(key, help=help_)
+        a.add_argument("--base-url", help="default: ZENITH_ENGINE_URL or " + chara_engine.DEFAULT_URL)
+    a = eng.add_parser("search", help="search speaker-attributed lines in the index")
+    a.add_argument("query")
+    a.add_argument("--character", help="filter by characterId or display name")
+    a.add_argument("--work")
+    a.add_argument("--scene")
+    a.add_argument("--limit", type=int, default=20)
+    a.add_argument("--web", action="store_true", help="append RustXNG web results as a separate, non-evidence block")
+    a.add_argument("--base-url", help="default: ZENITH_ENGINE_URL or " + chara_engine.DEFAULT_URL)
+    a = eng.add_parser("voice", help="measured voice profile and cited samples for one character")
+    a.add_argument("character_id")
+    a.add_argument("--work")
+    a.add_argument("--scene")
+    a.add_argument("--limit", type=int, default=20)
+    a.add_argument("--base-url", help="default: ZENITH_ENGINE_URL or " + chara_engine.DEFAULT_URL)
     kinds = sub.add_parser("script", help="check or export a branching game script").add_subparsers(
         dest="action", required=True)
     a = kinds.add_parser("check", help="audit branches, speakers, secrets and box length")
@@ -119,6 +144,15 @@ def dispatch(a):
                     review_required=True)
     if a.op == "threads":
         return threads.check(load(a.ledger), Path(a.ledger).parent)
+    if a.op == "engine":
+        base = chara_engine.base_url(a.base_url)
+        if a.action == "status":
+            return chara_engine.status(base)
+        if a.action == "characters":
+            return chara_engine.characters(base)
+        if a.action == "search":
+            return chara_engine.search(base, a.query, a.character, a.work, a.scene, a.limit, a.web)
+        return chara_engine.voice(base, a.character_id, a.work, a.scene, a.limit)
     if a.op == "script" and a.action == "render":
         text = script.render(load(a.script), a.format, load(a.scene)["cast"] if a.scene else None)
         if not a.out:

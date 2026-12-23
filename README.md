@@ -6,6 +6,7 @@
 - **小説**：文庫向けの長編、短編、連載の続き、二次創作、群像、戦闘。
 - **ゲームシナリオ**：台詞枠と選択肢のある台本、キャラクターストーリー、ボイス台詞、アイテム文。
 - **検査**：視点人物が知らない秘密の漏れ、行動の順、分岐の行き止まり、合流での食い違い、伏線の返し忘れを、手元のPythonだけで調べる。
+- **キャラ索引（ZENITH Engine）**：キャラ作品向けの内蔵構成要素。原作キャラの台詞索引を検索し、声の実測と出所つきサンプルで再現に根拠を付ける。サービスは手元で起動する任意のローカル連携で、索引は各自の資料から手元で作る。
 
 *English: a Japanese-first writing plugin for novels and character-driven game scenarios. Your host agent writes; the plugin supplies craft guides and offline checkers for viewpoint, secrets, branching scripts and long-running plot threads. No API key or extra install.*
 
@@ -57,6 +58,7 @@ hermes skills install nanamarukanata-hub/zenith-novel/skills/zenith-novel
 | ジャンル | 謎解き、恋愛、怪異、サスペンス、異能・異世界、喜劇、日常・お仕事 |
 | ゲームシナリオ | 台詞枠、演出、選択肢、人物の見せ方、長く続く謎、ボイス、アイテム文 |
 | 整合性と講評 | 原作・連載・分岐の切り分け、秘密の管理、初読の読み方、比較の方法 |
+| キャラ索引 | ZENITH Engine：索引の作り方、検索の格、声の再現の根拠付け |
 
 AIは、依頼に合うものだけを読む。
 
@@ -77,6 +79,23 @@ python3 $Z threads threads.json                    # 伏線と約束の返し忘
 
 `python3 -m pip install .` を行うと、同じものを `zenith-novel` コマンドとして使える。
 
+## ZENITH Engine（キャラ索引）
+
+キャラ作品向けの内蔵構成要素。Spring Boot のローカルサービス（[`services/zenith-engine`](services/zenith-engine/)）が、利用者の手元の台詞コーパスから話者帰属つきのキャラ索引を作り、プラグインの `engine` コマンドから検索と声サンプルの取得ができる。
+
+```sh
+cd services/zenith-engine && mvn spring-boot:run   # JDK 17以上とMavenが要る。任意の連携
+python3 $Z engine status                            # 稼働と索引の規模
+python3 $Z engine characters                        # キャラ一覧（複数作品にまたがる同一キャラは1件）
+python3 $Z engine search 灯台 --character minato    # 台詞の検索（--web で RustXNG の結果を別枠に）
+python3 $Z engine voice minato                      # 声の実測プロファイルと出所つきサンプル
+```
+
+- 索引の単位は人物。続編や別媒体で名前が変わっても、正規IDで束ねて管理する。
+- 再現の根拠は索引から取得した台詞だけに置く。外部検索（RustXNG）の結果は参考として別枠に分け、サンプルに無い台詞は推測と記す。作法は [`references/zenith-engine.md`](skills/zenith-novel/references/zenith-engine.md)。
+- このリポジトリに原作データは入っていない。収録見本は全て架空で、索引は各自が手元で構築する。
+- サービスが起動していなくても、執筆と検査の機能は全部動く。Java 側のソースは JDK の無い環境で作成したためコンパイル未検証で、初回起動は手元の JDK で確かめてほしい。
+
 ## 実測
 
 同じモデルに同じ依頼を出し、プラグインあり・なしの稿を、書き手を伏せて順番を入れ替えながら2回ずつ比べた（1課題1組、Claude Code）。
@@ -86,7 +105,7 @@ python3 $Z threads threads.json                    # 伏線と約束の返し忘
 | 13課題（冒頭、群像、戦闘、謎解き、恋愛、怪異、サスペンス、異能、喜劇、連載、二次創作の秘密、改稿、分岐台本） | 12勝・1分・0敗 |
 | 人称・分量・禁止語の違反 | あり 0／13、なし 1／13（人称の取り違え） |
 | Hermes Agent 0.19 の安全検査 | safe |
-| 自動テスト | 84件合格 |
+| 自動テスト | 92件合格 |
 
 読むうえでの注意：
 
