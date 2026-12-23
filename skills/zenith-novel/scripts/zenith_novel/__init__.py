@@ -1,2 +1,2 @@
 """Scene preparation, script checks and local review for ZENITH fiction projects."""
-__version__ = "1.5.1"
+__version__ = "1.6.0"

@@ -30,7 +30,8 @@ def fields(obj, required, optional=""):
     require(isinstance(obj, dict), "expected object")
     missing = set(required.split()) - obj.keys()
     other = obj.keys() - set((required + " " + optional).split())
-    require(not missing and not other, f"missing {sorted(missing)}, unknown {sorted(other)}")
+    if missing or other:
+        raise ValueError(f"missing {sorted(missing)}, unknown {sorted(other)}")
 
 
 def names(items):
@@ -83,6 +84,7 @@ def resolve(doc):
         require(source["kind"] in LEVEL, "unknown evidence kind")
         label(source["origin"])
         label(source["locator"])
+    normalized_sources, canon_evidence = {}, {}
     groups, ids, excluded = defaultdict(list), set(), Counter()
     seals, admitted, selected, conflicts = {}, set(), {}, []
     require(isinstance(doc["facts"], list), "expected facts list")
@@ -116,13 +118,24 @@ def resolve(doc):
             continue
         if layer == "save":
             require(start <= doc["confirmed"], "unaccepted SAVE row")
-        valid = [r for r in refs if sources[r]["kind"] in ("archive", "official")]
         if layer == "canon":
-            if not valid or (doc.get("strict", True) and (
-                len({norm(sources[r]["origin"]) for r in valid}) < 2 or
-                len({norm(sources[r]["locator"]) for r in valid}) < 2 or
-                not any(sources[r]["kind"] == "official" for r in valid)
-            )):
+            # A scene frequently cites the same two or three sources for many facts.
+            # Cache only within this invocation; no stale authority across scenes.
+            key = tuple(refs)
+            if key not in canon_evidence:
+                valid = [r for r in refs if sources[r]["kind"] in ("archive", "official")]
+                if doc.get("strict", True):
+                    for r in valid:
+                        if r not in normalized_sources:
+                            normalized_sources[r] = (norm(sources[r]["origin"]), norm(sources[r]["locator"]))
+                enough = bool(valid) and (not doc.get("strict", True) or (
+                    len({normalized_sources[r][0] for r in valid}) >= 2 and
+                    len({normalized_sources[r][1] for r in valid}) >= 2 and
+                    any(sources[r]["kind"] == "official" for r in valid)
+                ))
+                canon_evidence[key] = (valid, enough)
+            valid, enough = canon_evidence[key]
+            if not enough:
                 excluded["insufficient"] += 1
                 continue
         else:
