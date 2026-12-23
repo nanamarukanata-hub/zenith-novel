@@ -1,0 +1,8 @@
+{
+  "name": "zenith-novel",
+  "owner": {"name": "PROJECT OMEGA contributors"},
+  "description": "ZENITH Novel: fiction and game-scenario writing engine",
+  "plugins": [
+    {"name": "zenith-novel", "source": "./", "description": "Japanese-first fiction engine for paperback-style novels and character-driven game scenarios. Plans scenes, writes with craft guides, and checks viewpoint, secrets, voice and script structure. No API key, pip install or other plugin needed.", "category": "writing"}
+  ]
+}

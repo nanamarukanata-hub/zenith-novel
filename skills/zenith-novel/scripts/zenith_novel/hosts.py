@@ -1,7 +1,7 @@
 """Portable, generated installation trees. No third-party scripts are launched."""
 import json
 from pathlib import Path
-from . import upstream
+from . import __version__, upstream
 from .scene import require
 
 ROUTES = {
@@ -58,32 +58,47 @@ def adapt(source, out):
     return dict(verified=report, activation="local references only")
 
 
+PACKAGE = Path(__file__).resolve().parent
+SUMMARY = ("Japanese-first fiction engine for paperback-style novels and character-driven game scenarios. "
+           "Plans scenes, writes with craft guides, and checks viewpoint, secrets, voice and script structure. "
+           "No API key, pip install or other plugin needed.")
+HOME = "https://github.com/nanamarukanata-hub/zenith-novel"
+
+
+def skill_files():
+    """Map every file of the self-contained skill, from a checkout or from an installed wheel."""
+    root = PACKAGE.parents[1] if (PACKAGE.parents[1] / "SKILL.md").is_file() else PACKAGE / "skill"
+    require((root / "SKILL.md").is_file(), "skill files are missing from this installation")
+    files = {name: root / name for name in ("SKILL.md", "LICENSE", "scripts/zenith.py")}
+    files.update({"references/" + p.name: p for p in sorted((root / "references").glob("*.md"))})
+    files.update({"scripts/zenith_novel/" + p.name: p for p in sorted(PACKAGE.iterdir())
+                  if p.suffix in (".py", ".json")})
+    return files
+
+
+def manifest(host):
+    meta = dict(name="zenith-novel", version=__version__, description=SUMMARY,
+                author={"name": "PROJECT OMEGA contributors"}, homepage=HOME, repository=HOME, license="MIT")
+    if host == "codex":
+        meta["skills"] = "./skills/"
+    return meta
+
+
 def bundle(out):
     root = Path(out)
+    files = {name: path.read_bytes() for name, path in skill_files().items()}
     root.mkdir(mode=0o700)
-    skill = Path(__file__).with_name("SKILL.md").read_bytes()
     for target, base in {**HOSTS, "plugin": "skills"}.items():
-        directory = root / target / base / "zenith-novel"
-        directory.mkdir(parents=True)
-        (directory / "SKILL.md").write_bytes(skill)
-    (root / "plugin" / "LICENSE").write_bytes(Path(__file__).with_name("LICENSE").read_bytes())
-    (root / "plugin" / "README.md").write_text(
-        "# ZENITH Novel\n\nInstall ZENITH Novel before loading the skill. "
-        "Use zenith-novel init scene.json in a private folder and zenith-novel plan scene.json to start. "
-        "Review a draft with zenith-novel inspect scene.json draft.txt. The skill never advances a SAVE. "
-        "Public search is not bundled. See [the guide](https://github.com/nanamarukanata-hub/zenith-novel).\n",
-        encoding="utf-8")
-    for name in (".claude-plugin", ".codex-plugin"):
-        directory = root / "plugin" / name
+        for name, data in files.items():
+            path = root / target / base / "zenith-novel" / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+    (root / "plugin" / "LICENSE").write_bytes(files["LICENSE"])
+    (root / "plugin" / "README.md").write_text(f"# ZENITH Novel\n\n{SUMMARY}\n\nGuide: {HOME}\n", encoding="utf-8")
+    for host in ("claude", "codex"):
+        directory = root / "plugin" / f".{host}-plugin"
         directory.mkdir()
-        meta = dict(name="zenith-novel", version="0.1.0",
-                    description="Local, evidence-scoped scene planning and manuscript review.")
-        if name == ".claude-plugin":
-            meta.update(license="MIT", author={"name": "PROJECT OMEGA contributors"},
-                        repository="https://github.com/nanamarukanata-hub/zenith-novel")
-        if name == ".codex-plugin":
-            meta["skills"] = "./skills/"
-        (directory / "plugin.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+        (directory / "plugin.json").write_text(json.dumps(manifest(host), indent=2), encoding="utf-8")
     (root / "studio-system.txt").write_text(STUDIO, encoding="utf-8")
     (root / "sources.json").write_text(json.dumps(routes(), indent=2), encoding="utf-8")
-    return dict(root=str(root), hosts=list(HOSTS), plugin=["claude", "codex"], sent=False)
+    return dict(root=str(root), hosts=list(HOSTS), plugin=["claude", "codex"], files=len(files), sent=False)

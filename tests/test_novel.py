@@ -7,9 +7,11 @@ from contextlib import redirect_stdout, redirect_stderr
 from pathlib import Path
 import sqlite3
 import tempfile
+import sys
 import unittest
 from unittest.mock import patch
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills/zenith-novel/scripts"))
 from zenith_novel import cli
 from zenith_novel import binding, hosts, ingest, review, scene
 

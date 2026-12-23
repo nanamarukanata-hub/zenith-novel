@@ -1,17 +1,31 @@
 [build-system]
-requires = ["setuptools>=61"]
-build-backend = "setuptools.build_meta"
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
 [project]
 name = "zenith-novel"
-version = "0.1.0"
-description = "Local, evidence-scoped fiction planning and prose review"
+version = "1.0.0"
+description = "Japanese-first planning and review engine for novels and character-driven game scenarios"
+readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}
+authors = [{name = "PROJECT OMEGA contributors"}]
+
 [project.optional-dependencies]
 bind = ["PyYAML>=6,<7"]
+
 [project.scripts]
 zenith-novel = "zenith_novel.cli:main"
-[tool.setuptools.packages.find]
-include = ["zenith_novel*"]
-[tool.setuptools.package-data]
-zenith_novel = ["SKILL.md", "LICENSE", "starter.json"]
+
+[project.urls]
+Repository = "https://github.com/nanamarukanata-hub/zenith-novel"
+
+[tool.hatch.build.targets.wheel]
+packages = ["skills/zenith-novel/scripts/zenith_novel"]
+
+# The skill folder is the single source. The wheel carries a copy so that `bundle` works after pip.
+[tool.hatch.build.targets.wheel.force-include]
+"skills/zenith-novel/SKILL.md" = "zenith_novel/skill/SKILL.md"
+"skills/zenith-novel/LICENSE" = "zenith_novel/skill/LICENSE"
+"skills/zenith-novel/references" = "zenith_novel/skill/references"
+"skills/zenith-novel/scripts/zenith.py" = "zenith_novel/skill/scripts/zenith.py"

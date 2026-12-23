@@ -1,15 +1,13 @@
 """Literal contracts are checks. Style signals are observations for a human reader."""
-from collections import Counter
 from hashlib import sha256
 import json
 from pathlib import Path
-import re
 import secrets
 import statistics
 
+from .prose import FIX, lint, narration, quotes, sentences
 from .scene import norm, require, prepare
 
-PAIR = {"「": "」", "『": "』", "“": "”", "«": "»", '"': '"'}
 RUBRIC = [
     "この時点の原作で裏付けられない主張、採用IFとの衝突はどこか。",
     "名前を伏せても相手との距離や選択の理由で話者を判別できるか。",
@@ -19,23 +17,10 @@ RUBRIC = [
 ]
 
 
-def quotes(text):
-    stack, spans, errors = [], [], []
-    start = 0
-    for index, char in enumerate(text):
-        if stack and stack[-1] == char:
-            stack.pop()
-            if not stack:
-                spans.append((start, index))
-        elif char in PAIR:
-            if not stack:
-                start = index
-            stack.append(PAIR[char])
-        elif char in PAIR.values():
-            errors.append(index)
-    if stack:
-        errors.append(start)
-    return spans, errors
+def restricted(doc, report, who):
+    """Sealed terms of facts that the viewpoint may use but this speaker does not know."""
+    ids = {v["id"] for v in report["selected"].values() if who not in v["known"]}
+    return [t for f in doc["facts"] if f["id"] in ids for t in f.get("seal", [])]
 
 
 def inspect(doc, text, speakers=None, binding=None):
@@ -68,36 +53,30 @@ def inspect(doc, text, speakers=None, binding=None):
             quote = norm(text[a+1:b])
             if any(norm(x) in quote for x in doc["cast"][who].get("avoid", [])):
                 flags.append(f"voice:{i}")
-            restricted = {v["id"] for v in report["selected"].values() if who not in v["known"]}
-            if any(norm(t) in quote for f in doc["facts"] if f["id"] in restricted
-                   for t in f.get("seal", [])):
+            if any(norm(t) in quote for t in restricted(doc, report, who)):
                 flags.append(f"speaker_knowledge:{i}")
     elif spans:
         flags.append("speakers_unchecked")
-    narration, left = [], 0
-    for a, b in spans:
-        narration.append(text[left:a])
-        left = b + 1
-    narration.append(text[left:])
-    prose = "\n".join(narration)
-    sentences = [s.strip() for s in re.split(r"[。！？!?\n]+|(?<=\.)\s+", prose) if s.strip()]
-    repeats = sum(n - 1 for n in Counter(norm(s) for s in sentences if len(s) >= 8).values() if n > 1)
-    endings = [s[-1] for s in sentences]
-    if any(a == b == c and a in "たるだすい" for a, b, c in zip(endings, endings[1:], endings[2:])):
-        flags.append("repeated_endings")
-    if repeats:
-        flags.append("repeated_sentence")
-    if any(all(len(s) < 15 for s in sentences[i:i+4]) for i in range(len(sentences)-3)):
-        flags.append("short_run")
-    if any(prose.count(x) >= 3 for x in ("その瞬間", "ほんの少し", "ただ、それだけだった")):
-        flags.append("stock_phrases")
-    if len(spans) >= 4 and not sentences:
+    rows = [s for _, s in sentences(narration(text, spans))]
+    findings = lint(text)
+    for row in findings:
+        if any(norm(term) in norm(row["excerpt"]) for term in barred):
+            row["excerpt"] = ""
+    for number, line in enumerate(text.splitlines(), 1):
+        # The hidden term itself is never echoed: reports may be shared with reviewers.
+        if any(norm(term) in norm(line) for term in barred):
+            findings.append(dict(rule="sealed_literal", line=number, excerpt="", fix=FIX["sealed_literal"]))
+    findings.sort(key=lambda f: f["line"])
+    flags += sorted({f["rule"] for f in findings} - {"sealed_literal"})
+    if len(spans) >= 4 and not rows:
         flags.append("dialogue_only")
     return dict(scene_sha256=report["scene_sha256"], draft_sha256=sha256(text.encode()).hexdigest(),
-                errors=errors, review=flags, rubric=RUBRIC, review_required=True, save_advanced=False,
-                metrics=dict(chars=size, quotes=len(spans), repeated_sentences=repeats,
+                errors=errors, review=flags, findings=findings, rubric=RUBRIC,
+                review_required=True, save_advanced=False,
+                metrics=dict(chars=size, quotes=len(spans),
+                             repeated_sentences=sum(f["rule"] == "repeated_sentence" for f in findings),
                              dialogue_fraction=round(sum(b-a-1 for a, b in spans)/size, 4),
-                             median_sentence=statistics.median(map(len, sentences)) if sentences else 0))
+                             median_sentence=statistics.median(map(len, rows)) if rows else 0))
 
 
 def blind(first, second, out):
