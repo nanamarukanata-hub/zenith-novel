@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+[project]
+name = "zenith-novel"
+version = "0.1.0"
+description = "Local, evidence-scoped fiction planning and prose review"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+[project.optional-dependencies]
+bind = ["PyYAML>=6,<7"]
+[project.scripts]
+zenith-novel = "zenith_novel.cli:main"
+[tool.setuptools.packages.find]
+include = ["zenith_novel*"]
+[tool.setuptools.package-data]
+zenith_novel = ["SKILL.md", "LICENSE", "starter.json"]
