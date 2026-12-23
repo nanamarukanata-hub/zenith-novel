@@ -81,6 +81,12 @@ python3 $Z threads threads.json                    # 伏線と約束の返し忘
 
 `python3 -m pip install .` を行うと、同じものを `zenith-novel` コマンドとして使える。
 
+## NotebookLM単体版（1.6.0）
+
+[ZENITH-Novel-NotebookLM.md](notebooklm/ZENITH-Novel-NotebookLM.md) をソースに追加するだけで、Python・Javaなしの執筆手順を利用できる。作品資料は権利を持つもののみ別ソースとして追加し、対象時点に不要なものは選択しない。必要に応じ、ファイル内のカスタム指示をチャット設定へ貼る。機械検査・自動索引・自動SAVEは通常版の機能で、NotebookLMでは実行されない。創作回答が拒否される場合があり、実機の文章品質・速度・トークン消費は未測定。
+
+通常版は `plan scene.json --format prompt --compact` で、省サイズの行形式を任意選択できる。旧形式より大きくなる場合は旧形式へ戻す。事実・知識・出典・順序・制約を削らない。実トークンの削減を保証するものではない。
+
 ## ZENITH Engine（キャラ索引）
 
 1.5.1: 作品・場面で声集計の範囲を統一し、検索の上位件数だけを保持。通信は既定のローカル接続に限定し、JavaのCIを追加。詳しくはCHANGELOGを参照。

@@ -62,6 +62,7 @@ def options():
             a.add_argument("--format", choices=["report", "z7", "prompt", "studio", "request"], default="report")
             a.add_argument("--location", help="location for v46 test request")
             a.add_argument("--session", help="local production bootstrap JSON")
+            a.add_argument("--compact", action="store_true", help="opt-in lossless compact rows when smaller")
             a.add_argument("--budget", type=int, default=16000, help="writing brief budget, UTF-8 bytes")
             a.add_argument("--model", choices=["wonder", "muse", "claude", "gpt"], default="wonder")
         else:
@@ -167,6 +168,7 @@ def dispatch(a):
     if a.op == "inspect":
         return inspect(doc, read_text(a.draft), load(a.speakers) if a.speakers else None, binding)
     task, report, _ = prepare(doc, binding)
+    require(not a.compact or a.format in {"report", "prompt", "studio"}, "--compact requires report, prompt or studio")
     if a.format == "request":
         session = load(a.session)["session"] if a.session else None
         require(a.location, "--location required for a test request")
@@ -175,7 +177,7 @@ def dispatch(a):
         return task
     from .prompt import build
     require(0 < a.budget <= 1000000, "invalid byte budget")
-    prompt, ledger = build(task, model=a.model, budget=a.budget, count=lambda s: len(s.encode()))
+    prompt, ledger = build(task, model=a.model, budget=a.budget, count=lambda s: len(s.encode()), compact_mode=a.compact)
     if a.format == "studio":
         return dict(system_instruction=STUDIO, user_prompt=prompt, sent=False)
     if a.format == "prompt":
