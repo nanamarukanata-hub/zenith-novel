@@ -3,7 +3,7 @@ name: zenith-novel
 description: 日本語の小説とゲームシナリオを、設計・執筆・改稿・検査する執筆エンジン。文庫向けの長編や短編、連載の続き、二次創作、群像劇、戦闘場面、台詞枠と選択肢のある台本、キャラクターストーリー、ボイス台詞、アイテム文に使う。Use when the user asks to write, continue, plan, revise or review Japanese (or English) fiction, light novels, fanfiction, or game scenarios, dialogue scripts, branching choices and character stories. Not for translation-only, business writing or code.
 license: MIT
 metadata:
-  version: "1.4.0"
+  version: "1.5.0"
   hermes:
     tags: [fiction, novel, japanese, game-scenario, screenwriting, editing]
 ---
@@ -24,6 +24,8 @@ metadata:
 | ゲーム台本、選択肢、ボイス、キャラクターストーリー、アイテム文 | `references/scenario-craft.md` | 検査や書き出しをするなら `scenario-format.md`。会話・群像・戦闘は上と同じ |
 | 連載の続き、二次創作、クロスオーバー | `references/continuity.md`、`references/workflow.md` | 原作との分岐・知識状態・ルール衝突 `crossover.md`、`dialogue.md` |
 | キャラ作品、原作キャラの声の再現、キャラ索引の検索 | `references/zenith-engine.md` | 声の外挿規律 `crossover.md`、感情の分類と弧 `emotion.md` |
+| 長編・連載を複数回に分けて回す、分業で進める | `references/harness.md`、`references/workflow.md` | 台帳の置き場にノート基盤を使うなら `obsidian.md`、整合性 `continuity.md` |
+| 原作シートや台帳をノート基盤（Obsidian 等）で管理する | `references/obsidian.md` | 原作シートと台帳の作法 `crossover.md`、想起の作法 `continuity.md` |
 | 改稿・推敲 | `references/revision.md` | 弱い箇所に対応する資料 |
 | 講評・比較 | `references/rubric.md`、`references/evaluation.md` | `revision.md`、感情の分類と弧 `emotion.md` |
 
