@@ -6,6 +6,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.PriorityQueue;
 import org.springframework.stereotype.Component;
 import zenith.engine.chara.model.CharacterSummary;
 import zenith.engine.chara.model.LineEntry;
@@ -27,7 +28,13 @@ public class CharacterIndex {
     private static final String TRAILING = "。」』）！？…、";
     private static final int MAX_LIMIT = 200;
 
+    private record Ranked(SearchHit hit, int order) {}
+    private static final Comparator<Ranked> BEST = Comparator
+            .comparingInt((Ranked r) -> r.hit().score()).reversed()
+            .thenComparingInt(Ranked::order);
+
     private final CorpusLoader loader;
+    private List<LineEntry> corpus = List.of();
     private final Map<String, List<LineEntry>> byId = new LinkedHashMap<>();
 
     public CharacterIndex(CorpusLoader loader) {
@@ -36,7 +43,9 @@ public class CharacterIndex {
 
     @PostConstruct
     public void build() {
-        for (LineEntry entry : loader.entries()) {
+        byId.clear();
+        corpus = loader.entries();
+        for (LineEntry entry : corpus) {
             byId.computeIfAbsent(entry.id(), k -> new ArrayList<>()).add(entry);
         }
     }
@@ -56,20 +65,27 @@ public class CharacterIndex {
 
     public VoiceResponse voice(String characterId, String work, String scene, int limit) {
         List<LineEntry> all = byId.getOrDefault(characterId, List.of());
-        List<VoiceSample> samples = all.stream()
+        List<LineEntry> scoped = all.stream()
                 .filter(e -> work == null || work.equals(e.work()))
                 .filter(e -> scene == null || (e.scene() != null && e.scene().contains(scene)))
+                .toList();
+        List<VoiceSample> samples = scoped.stream()
                 .limit(clamp(limit))
                 .map(e -> new VoiceSample(e.character(), e.work(), e.scene(), e.source(), e.text()))
                 .toList();
-        String basis = "profile は全 " + all.size() + " 件の台詞から機械的に数えた値。"
+        String basis = "profile は指定条件に一致する " + scoped.size() + " 件の台詞から機械的に数えた値。"
                 + "再現の根拠は samples の取得台詞に置くこと。サンプルに無い場面・相手・感情の台詞は推測として扱う。";
-        return new VoiceResponse(characterId, names(all), works(all), profile(all), samples, basis);
+        return new VoiceResponse(characterId, names(scoped), works(scoped), profile(scoped), samples, basis);
     }
 
     public List<SearchHit> search(String query, String character, String work, String scene, int limit) {
-        List<SearchHit> hits = new ArrayList<>();
-        for (LineEntry e : loader.entries()) {
+        if (query == null || query.isBlank()) {
+            return List.of();
+        }
+        int k = clamp(limit);
+        PriorityQueue<Ranked> hits = new PriorityQueue<>(k, BEST.reversed());
+        for (int i = 0; i < corpus.size(); i++) {
+            LineEntry e = corpus.get(i);
             if (character != null && !character.equals(e.id()) && !character.equals(e.character())) {
                 continue;
             }
@@ -83,11 +99,17 @@ public class CharacterIndex {
                     + (e.character() != null && e.character().contains(query) ? 2 : 0)
                     + (e.scene() != null && e.scene().contains(query) ? 1 : 0);
             if (score > 0) {
-                hits.add(new SearchHit(e.id(), e.character(), e.work(), e.scene(), e.source(), e.text(), score));
+                Ranked hit = new Ranked(new SearchHit(e.id(), e.character(), e.work(), e.scene(),
+                        e.source(), e.text(), score), i);
+                if (hits.size() < k) {
+                    hits.add(hit);
+                } else if (BEST.compare(hit, hits.peek()) < 0) {
+                    hits.poll();
+                    hits.add(hit);
+                }
             }
         }
-        hits.sort(Comparator.comparingInt(SearchHit::score).reversed());
-        return hits.stream().limit(clamp(limit)).toList();
+        return hits.stream().sorted(BEST).map(Ranked::hit).toList();
     }
 
     private static VoiceProfile profile(List<LineEntry> rows) {

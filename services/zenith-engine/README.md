@@ -12,7 +12,7 @@ mvn package -DskipTests      # jar を作る場合
 java -jar target/zenith-engine-chara-index-1.4.0.jar
 ```
 
-既定のポートは 18081。コーパスは `./corpus` の `*.jsonl`。収録の `corpus/demo.jsonl` は全て架空の見本で、差し替えて使う。実在作品のデータはこのリポジトリに入れない。
+既定の待ち受けは 127.0.0.1:18081。コーパスは `./corpus` の `*.jsonl`。収録の `corpus/demo.jsonl` は全て架空の見本で、差し替えて使う。実在作品のデータはこのリポジトリに入れない。
 
 ## 設定（環境変数）
 
@@ -31,7 +31,7 @@ RustXNG へは SearXNG 互換の `GET /search?q=...&format=json` で問い合わ
 |---|---|
 | `GET /api/health` | 稼働、キャラ数、台詞数、読み飛ばした行数、RustXNG の接続先 |
 | `GET /api/characters` | キャラ一覧（正規ID、作品ごとの表示名、登場作品、台詞数） |
-| `GET /api/characters/{characterId}/voice?work=&scene=&limit=` | 実測プロファイルとサンプル |
+| `GET /api/characters/{characterId}/voice?work=&scene=&limit=` | 作品・場面条件に一致する実測プロファイルとサンプル |
 | `GET /api/search?q=&character=&work=&scene=&limit=&web=` | 台詞検索。`web=true` で RustXNG の結果を別枠に |
 
 ## 構成
@@ -45,4 +45,4 @@ RustXNG へは SearXNG 互換の `GET /search?q=...&format=json` で問い合わ
 | `search` | RustXNG クライアント（失敗しても空を返す） |
 | `web` | REST コントローラ（`/api/health`、`/api/characters`、`/api/search`） |
 
-注意：このソースは JDK の無い環境で作成され、コンパイル未検証である。初回は `mvn spring-boot:run` で起動を確認すること。設計の判断は [`DESIGN.md`](DESIGN.md)。
+検証：GitHub ActionsはJava 17で `mvn -B verify` を実行する。初回の起動は `mvn spring-boot:run` で確認すること。設計の判断は [`DESIGN.md`](DESIGN.md)。

@@ -3,7 +3,7 @@ name: zenith-novel
 description: 日本語の小説とゲームシナリオを、設計・執筆・改稿・検査する執筆エンジン。文庫向けの長編や短編、連載の続き、二次創作、群像劇、戦闘場面、台詞枠と選択肢のある台本、キャラクターストーリー、ボイス台詞、アイテム文に使う。Use when the user asks to write, continue, plan, revise or review Japanese (or English) fiction, light novels, fanfiction, or game scenarios, dialogue scripts, branching choices and character stories. Not for translation-only, business writing or code.
 license: MIT
 metadata:
-  version: "1.5.0"
+  version: "1.5.1"
   hermes:
     tags: [fiction, novel, japanese, game-scenario, screenwriting, editing]
 ---
