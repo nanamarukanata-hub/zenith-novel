@@ -44,6 +44,7 @@ FIX = {
     "repeated_closing": "場面の締めを同型にしない。各場面を、人物の次の判断や行動で閉じる。",
     "redundant_restatement": "同じ内容の言い直しは片方を消す。残すなら判断か行動に替える。",
     "unearned_praise": "称賛には根拠を添える。数値・固有名・結果で示せない称賛は地の文から消す。",
+    "flat_temperature": "場面ごとの温度が均一で、感情の山が読み取れない疑い。記号と感情語の分布だけの弱い合図なので、転換点に契機があるかを通読で確かめる。",
 }
 
 REACTION = ("目を見開", "目を丸く", "息を呑", "息をのん", "絶句", "言葉を失",
@@ -271,6 +272,24 @@ def structure(text, rows, add):
                 used.add(j)
         if len(cluster) >= 2:
             add("repeated_closing", cluster[0][0], " / ".join(clean(s) for _, s in cluster))
+
+    # Uniform temperature: split at scene breaks (or in thirds when the
+    # draft has none) and count expressive marks and emotion words per part.
+    # Fires only when a long draft is near-empty in every part. Punctuation
+    # rates are a weak proxy, so this stays a prompt to reread, never proof
+    # that a draft is flat; see references/emotion.md.
+    edges = [0, *breaks, len(text)]
+    segments = [(edges[i], text[edges[i]:edges[i + 1]]) for i in range(len(edges) - 1)]
+    segments = [(a, s) for a, s in segments if len(s.strip()) >= 250]
+    if len(segments) < 3 and len(text) >= 900:
+        third = len(text) // 3
+        segments = [(i * third, text[i * third:(i + 1) * third or len(text)]) for i in range(3)]
+    if len(segments) >= 3 and sum(len(s) for _, s in segments) >= 900:
+        marks = [len(re.findall(r"[！？!?…]", s)) for _, s in segments]
+        feelings = sum(len(EMOTION.findall(s)) for _, s in segments)
+        if all(m == 0 for m in marks) and feelings <= 1:
+            at, s = segments[1]
+            add("flat_temperature", at, clean(s.strip()[:24]))
 
 
 def brief(text, person=None, length=None, forbid=()):

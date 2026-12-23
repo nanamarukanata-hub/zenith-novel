@@ -106,6 +106,15 @@ class ProseTests(unittest.TestCase):
             with self.subTest(rule):
                 self.assertIn(rule, rules(text))
 
+    def test_flat_temperature(self):
+        flat = ("　彼は窓の外を見た。駅前の通りには人が歩いていた。彼は時計を見た。まだ九時だった。"
+                "彼は鞄を持って席を立った。") * 6
+        text = "\n□\n".join([flat] * 3)
+        self.assertIn("flat_temperature", rules(text))
+        lively = text.replace("まだ九時だった。", "まだ九時だった。本当か。", 1)
+        lively = lively.replace("彼は時計を見た。", "彼は時計を見た。まさか、もう九時か。", 1)
+        self.assertNotIn("flat_temperature", rules(lively.replace("まさか、", "まさか！", 1)))
+
     def test_clean_prose_is_quiet(self):
         clean = ("　死んだ人の靴は、左から売れる。\n　理由を訊かれても困る。祖母の代からそうなので、店では右だけが棚に余り、"
                  "余った右を履きに来る客のために、私は月に二度、閉店後も灯りを落とさずにいる。\n　今夜の客は、両足で来た。\n"
