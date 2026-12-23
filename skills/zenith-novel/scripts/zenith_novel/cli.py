@@ -1,4 +1,4 @@
-"""zenith-novel | local by default, with offline public-query preview."""
+"""Plan and check novels and game scripts locally. No network access and no model calls."""
 import argparse
 import json
 from pathlib import Path
@@ -14,12 +14,15 @@ except ImportError:
 from .binding import bind, load, lookup, read_text, request
 from .hosts import STUDIO, adapt, bundle, routes
 from .ingest import ingest
+from .prose import brief, lint
 from .review import inspect, blind
 from .scene import prepare, require
+from . import __version__, script, threads
 
 
 def options():
     parser = argparse.ArgumentParser(prog="zenith-novel", description=__doc__)
+    parser.add_argument("--version", action="version", version="%(prog)s " + __version__)
     sub = parser.add_subparsers(dest="op", required=True)
     sub.add_parser("routes", help="show six upstream pins and their roles")
     sub.add_parser("bundle", help="export project skills and plugin manifests").add_argument("out")
@@ -54,11 +57,28 @@ def options():
             a.add_argument("--format", choices=["report", "z7", "prompt", "studio", "request"], default="report")
             a.add_argument("--location", help="location for v46 test request")
             a.add_argument("--session", help="local production bootstrap JSON")
-            a.add_argument("--budget", type=int, default=8000, help="Z7 prompt budget, UTF-8 bytes")
+            a.add_argument("--budget", type=int, default=16000, help="writing brief budget, UTF-8 bytes")
             a.add_argument("--model", choices=["wonder", "muse", "claude", "gpt"], default="wonder")
         else:
             a.add_argument("draft")
             a.add_argument("--speakers", help="JSON list of IDs in outer quotation order")
+    a = sub.add_parser("lint", help="check the terms of a request and list style observations, without a scene file")
+    a.add_argument("draft")
+    a.add_argument("--person", choices=["first", "third"], help="person of the narration")
+    a.add_argument("--length", type=int, nargs=2, metavar=("MIN", "MAX"), help="allowed characters")
+    a.add_argument("--forbid", nargs="+", default=[], metavar="WORD", help="words the request rules out")
+    sub.add_parser("threads", help="audit a long-form ledger of promises and clues").add_argument("ledger")
+    kinds = sub.add_parser("script", help="check or export a branching game script").add_subparsers(
+        dest="action", required=True)
+    a = kinds.add_parser("check", help="audit branches, speakers, secrets and box length")
+    a.add_argument("scene")
+    a.add_argument("script")
+    a.add_argument("--engine")
+    a = kinds.add_parser("render", help="export for reading (md) or recording and localization (csv)")
+    a.add_argument("script")
+    a.add_argument("--format", choices=["md", "csv"], default="md")
+    a.add_argument("--scene", help="scene file that supplies display names")
+    a.add_argument("--out", help="new file to write; CSV gets a byte-order mark for spreadsheets")
     return parser
 
 
@@ -92,8 +112,24 @@ def dispatch(a):
         return dict(executed=False, terms=a.terms, approved=False)
     if a.op == "blind":
         return blind(read_text(a.first), read_text(a.second), a.out)
+    if a.op == "lint":
+        text = read_text(a.draft)
+        require(text.strip(), "empty manuscript")
+        return dict(chars=len(text.strip()), errors=brief(text, a.person, a.length, a.forbid), findings=lint(text),
+                    review_required=True)
+    if a.op == "threads":
+        return threads.check(load(a.ledger), Path(a.ledger).parent)
+    if a.op == "script" and a.action == "render":
+        text = script.render(load(a.script), a.format, load(a.scene)["cast"] if a.scene else None)
+        if not a.out:
+            return text
+        with Path(a.out).open("x", encoding="utf-8-sig" if a.format == "csv" else "utf-8", newline="\n") as f:
+            f.write(text)
+        return dict(path=a.out)
     doc = load(a.scene)
     binding = bind(a.engine) if a.engine else None
+    if a.op == "script":
+        return script.check(doc, load(a.script), binding)
     if a.op == "inspect":
         return inspect(doc, read_text(a.draft), load(a.speakers) if a.speakers else None, binding)
     task, report, _ = prepare(doc, binding)
@@ -123,7 +159,7 @@ def main(argv=None):
             sys.stdout.write(result)
         else:
             print(json.dumps(result, ensure_ascii=False, indent=2))
-        return int(a.op == "inspect" and bool(result["errors"]))
+        return int(isinstance(result, dict) and bool(result.get("errors")))
     except (OSError, ValueError, KeyError, TypeError, AttributeError, RecursionError,
             sqlite3.Error, YAML_ERROR, subprocess.TimeoutExpired) as exc:
         message = str(exc) if type(exc) is ValueError else type(exc).__name__

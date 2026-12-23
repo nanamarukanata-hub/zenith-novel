@@ -1,19 +1,112 @@
 # ZENITH Novel
 
-Standalone preview 0.1.0 of the publicly released ZEYIN Novel engine (upstream tag `zeyin-novel-v1.0.0`, commit `b54ad0c1e2360eca2204c127e517720e3b0e03be`). This is a new port of the public source, not a recovery of the earlier unpublished ZIP. Original MIT copyright notices are preserved.
+日本語の小説とゲームシナリオを、設計・執筆・改稿・検査するプラグイン。Claude Code、Codex、Hermes Agent に、このリポジトリから直接導入できる。
 
-Python 3.10+; no AI API calls are made. From the repository directory:
+- **単体で動く。** 他のプラグイン、pip、APIキーは不要。本文は、導入先のAIが書く。
+- **小説**：文庫向けの長編、短編、連載の続き、二次創作、群像、戦闘。
+- **ゲームシナリオ**：台詞枠と選択肢のある台本、キャラクターストーリー、ボイス台詞、アイテム文。
+- **検査**：視点人物が知らない秘密の漏れ、行動の順、分岐の行き止まり、合流での食い違い、伏線の返し忘れを、手元のPythonだけで調べる。
 
-```sh
-python -m zenith_novel init scene.json
-python -m zenith_novel plan scene.json --format prompt
-python -m zenith_novel inspect scene.json draft.txt
-python -m zenith_novel bundle integrations
-python -m unittest discover -s tests -v
+*English: a Japanese-first writing plugin for novels and character-driven game scenarios. Your host agent writes; the plugin supplies craft guides and offline checkers for viewpoint, secrets, branching scripts and long-running plot threads. No API key or extra install.*
+
+## 導入
+
+**Claude Code**
+
+```
+/plugin install zenith-novel --marketplace nanamarukanata-hub/zenith-novel
 ```
 
-For the `zenith-novel` command, install with `python -m pip install .`; for binding optional local YAML manifests use `python -m pip install '.[bind]'`. Host bundles are generated for Claude Code, Codex, Gemini, OpenClaw and Hermes; live recognition by those applications has not been verified. No host is automatically installed.
+古い版では `/plugin marketplace add nanamarukanata-hub/zenith-novel` の後に `/plugin install zenith-novel@zenith-novel`。
 
-Features: source/edition/branch-specific scene planning, POV and character knowledge boundaries, action and stock checks, manuscript review, blind comparison packaging, data-only import, read-only engine binding, and generated host skills. The prompt renderer preserves all validated evidence and fails on budget overflow; original Z7 compression and public RustXNG execution are not included. Search only previews terms. Private settings, credentials and manuscripts are not included. Literary quality and blind preference wins have not been measured.
+**Codex**
 
-45 tests passed in the standalone port; the public-search test was replaced with an explicit unavailable-path test. The original source is [here](https://github.com/nanamarukanata-hub/zeyin-agent/releases/tag/zeyin-novel-v1.0.0).
+```sh
+codex plugin marketplace add nanamarukanata-hub/zenith-novel
+codex plugin add zenith-novel@zenith-novel
+```
+
+**Hermes Agent**
+
+```sh
+hermes skills install nanamarukanata-hub/zenith-novel/skills/zenith-novel
+```
+
+**その他**：[Agent Skills](https://agentskills.io) に対応した環境なら、`skills/zenith-novel/` フォルダをスキル置き場へ複製する。
+
+## 使い方
+
+普通に頼めばよい。
+
+> 廃業寸前の温泉旅館を継いだ、元・税務署員の長編。冒頭を2,000字で。
+>
+> この新キャラクターの初登場イベントを、台詞枠40個、結末2つの台本に。
+>
+> 第7話の続き。来栖の秘密は、まだ読者にも伏せて。
+>
+> この章を講評して。直すなら効く順に3つ。
+
+同じ場面を小説と分岐台本の両方で書いた見本が [`examples/four-minutes`](examples/four-minutes/) にある。
+
+## 収録しているもの
+
+| 資料 | 内容 |
+|---|---|
+| 場面と文章 | 書く手順、語りと視点、会話、群像、戦闘、改稿 |
+| 本と連載 | 1冊の構成、章の引き、思い込みと変化、敵役、約束の台帳、連載の1話、短編 |
+| ジャンル | 謎解き、恋愛、怪異、サスペンス、異能・異世界、喜劇、日常・お仕事 |
+| ゲームシナリオ | 台詞枠、演出、選択肢、人物の見せ方、長く続く謎、ボイス、アイテム文 |
+| 整合性と講評 | 原作・連載・分岐の切り分け、秘密の管理、初読の読み方、比較の方法 |
+
+AIは、依頼に合うものだけを読む。
+
+## 検査の道具
+
+AIが必要に応じて使う。自分で動かす場合はPython 3.10以上。通信はしない。
+
+```sh
+Z=skills/zenith-novel/scripts/zenith.py
+python3 $Z lint draft.txt --person third           # 人称、字数、禁止語、文体の癖（行番号と直し方つき）
+python3 $Z init scene.json                         # 場面設定のひな形
+python3 $Z plan scene.json --format prompt         # 視点人物に許された情報だけの執筆指示書
+python3 $Z inspect scene.json draft.txt            # 秘密、行動順、分量
+python3 $Z script check scene.json script.json     # 分岐、話者、秘密、台詞枠の字数、合流
+python3 $Z script render script.json --format csv  # 収録・翻訳用の表
+python3 $Z threads threads.json                    # 伏線と約束の返し忘れ
+```
+
+`python3 -m pip install .` を行うと、同じものを `zenith-novel` コマンドとして使える。
+
+## 実測
+
+同じモデルに同じ依頼を出し、プラグインあり・なしの稿を、書き手を伏せて順番を入れ替えながら2回ずつ比べた（1課題1組、Claude Code）。
+
+| | 結果 |
+|---|---|
+| 13課題（冒頭、群像、戦闘、謎解き、恋愛、怪異、サスペンス、異能、喜劇、連載、二次創作の秘密、改稿、分岐台本） | 12勝・1分・0敗 |
+| 人称・分量・禁止語の違反 | あり 0／13、なし 1／13（人称の取り違え） |
+| Hermes Agent 0.19 の安全検査 | safe |
+| 自動テスト | 84件合格 |
+
+読むうえでの注意：
+
+- 判定者もAIで、技法資料はこの課題の一部を見ながら直した。示せるのは「なしより良い」までで、商業出版の水準を証明するものではない。
+- 開発中の旧版との比較は、15組で8勝3敗4分だった。ジャンル別の資料だけに限ると5勝3敗2分で、差は小さい。
+- 判定の理由は [`evals/results/1.0.0.json`](evals/results/1.0.0.json) にある。
+
+## できないこと
+
+- 単独でAIを呼び出して本文を生成することはない。文章の質は、導入先のモデルにも左右される。
+- 秘密の検査は、登録した語の一致で見る。言い換えた漏れは、読んで確かめる。
+- 検査の合格は、面白さの証明ではない。
+
+## 開発
+
+```sh
+python3 -m unittest discover -s tests   # PyYAML があれば全件
+python3 evals/run.py --out /tmp/zenith-eval   # 自分のClaudeの利用枠を使う
+```
+
+設計と判断の理由は [`docs/DESIGN.md`](docs/DESIGN.md)、変更点は [`CHANGELOG.md`](CHANGELOG.md)。
+
+MIT License。[ZEYIN Novel engine](https://github.com/nanamarukanata-hub/zeyin-agent/releases/tag/zeyin-novel-v1.0.0) を引き継いだもの。

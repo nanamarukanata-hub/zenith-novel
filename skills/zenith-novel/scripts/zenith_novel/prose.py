@@ -1,0 +1,234 @@
+"""Located style observations for Japanese prose. Every finding is a prompt to reread, not a verdict."""
+import re
+from collections import defaultdict
+
+from .scene import norm
+
+PAIR = {"「": "」", "『": "』", "“": "”", "«": "»", '"': '"'}
+GAP = "\ue000"
+STOCK = re.compile(
+    r"息を[呑の飲]|目を(?:見開|丸く|伏せ|細め)|唇を噛|拳を握|肩をすくめ|眉をひそめ|"
+    r"小さく(?:笑|微笑|頷|うなず|息)|ふっと(?:笑|息)|ほんの少し|その瞬間|ただ、それだけ|"
+    r"(?:心臓|鼓動|胸)が(?:跳ね|高鳴|早鐘|締めつけ|締め付け)|背筋が(?:凍|冷)|言葉を失")
+ABSTRACT = re.compile(
+    r"(?:静寂|沈黙|空気|時間|時|想い|思い出|記憶|孤独|絶望|希望|闇)[がは]"
+    r"[^。、\n]{0,8}?(?:落ち|降り|流れ|満ち|包|支配|張り詰|止ま|凍|溶け|横たわ|変わ)")
+HEDGE = re.compile(r"まるで|かのよう|ような|ように|ようだ|どこか|なぜか|かすか|微か|わずか|僅か|何かが")
+CONTRAST = re.compile(r"ではなく|でもなく|ではない。|じゃなくて")
+EMOTION = re.compile(r"怒り|怒って|怒った|悲し|驚[いきく]|喜[びんぶ]|拒絶|感謝|謝罪|苛立|呆れ|不満|安堵|"
+                     r"照れ|寂し|嬉し|戸惑|困惑|動揺|不安|緊張")
+SUBJECT = re.compile(r"[ 　]*(彼女|彼|私|俺|僕|わたし|ぼく|おれ|あたし|[一-龥々]{1,5}|[ァ-ヶー]{2,10})[はが]")
+SELF = re.compile(r"(?:私|わたし|わたくし|あたし|僕|ぼく|俺|おれ)(?=たち|[はがのをにもとへ、])")
+KANA = re.compile(r"[ぁ-ん]")
+
+FIX = {
+    "repeated_endings": "文の主役や長さを変える。隣の文とつなげられないかを見る。",
+    "repeated_subject": "分かる主語は省く。物、相手、作業から始める。",
+    "repeated_sentence": "意図した反復でなければ、片方を消す。",
+    "repeated_phrase": "二度目に新しい働きがなければ、言い換えずに消す。",
+    "short_run": "続く動作は一文にまとめ、止まる所だけ短く切る。",
+    "one_line_paragraphs": "意味のまとまりで段落をつなぐ。",
+    "stock_phrases": "定型の反応を、その場の用事がどう乱れたかに替える。",
+    "abstract_subject": "人か物を主語にし、誰が何をしそこねたかを書く。",
+    "hedges": "ぼかす語を消すか、具体物で言い切る。",
+    "contrast": "否定した側を消し、残る側だけを書く。",
+    "emotion_after_line": "台詞で伝わるなら、説明を消す。",
+    "dialogue_run": "人の動き、障害、場の変化で会話の流れを変える。",
+    "notation_period": "閉じ括弧の前の句点を取る。",
+    "notation_space": "文が続くなら、！？の後ろを全角1字空ける。",
+    "notation_pair": "……と――は2字分で使う。",
+    "notation_indent": "字下げの有無を全段落でそろえる。",
+    "sealed_literal": "伏せた語が出ている。視点人物が知る方法を作るか、消す。",
+}
+
+
+def quotes(text):
+    stack, spans, errors = [], [], []
+    start = 0
+    for index, char in enumerate(text):
+        if stack and stack[-1] == char:
+            stack.pop()
+            if not stack:
+                spans.append((start, index))
+        elif char in PAIR:
+            if not stack:
+                start = index
+            stack.append(PAIR[char])
+        elif char in PAIR.values():
+            errors.append(index)
+    if stack:
+        errors.append(start)
+    return spans, errors
+
+
+def narration(text, spans):
+    """Blank quoted speech without moving any character position."""
+    chars = list(text)
+    for a, b in spans:
+        chars[a:b + 1] = GAP * (b + 1 - a)
+    return "".join(chars)
+
+
+def sentences(masked):
+    rows = []
+    for m in re.finditer(r"[^。！？!?\n" + GAP + r"]+[。！？!?]*", masked):
+        body = m.group()
+        pieces = [(m.start(), body)]
+        if not KANA.search(body):
+            pieces, at = [], 0
+            for part in re.split(r"(?<=\.)\s+", body):
+                pieces.append((m.start() + body.index(part, at), part))
+                at = body.index(part, at) + len(part)
+        for start, part in pieces:
+            core = part.strip().rstrip("。！？!?").strip()
+            if core:
+                rows.append((start + len(part) - len(part.lstrip()), core))
+    return rows
+
+
+def ending(sentence):
+    for tail in ("ていた", "だった", "のだ", "ている", "である", "ない", "た", "だ", "る"):
+        if sentence.endswith(tail):
+            return tail
+    return None
+
+
+def lint(text):
+    """Return findings ordered by line. Positions are 1-based source lines."""
+    spans, _ = quotes(text)
+    masked = narration(text, spans)
+    rows = sentences(masked)
+    found = []
+
+    def add(rule, at, excerpt):
+        found.append(dict(rule=rule, line=text.count("\n", 0, at) + 1,
+                          excerpt=" ".join(excerpt.split())[:48], fix=FIX[rule]))
+
+    def runs(keys, limit, rule):
+        start = 0
+        for i in range(1, len(keys) + 1):
+            if i == len(keys) or keys[i] is None or keys[i] != keys[start]:
+                need = limit(keys[start]) if callable(limit) else limit
+                if keys[start] is not None and i - start >= need:
+                    add(rule, rows[start][0], " / ".join(r[1][-12:] if rule == "repeated_endings" else r[1][:12]
+                                                         for r in rows[start:i]))
+                start = i
+
+    ends = [ending(s) for _, s in rows]
+    # Plain past tense is the default of narration, so it gets the longest leash.
+    past = [None if e is None else ("た" if e in ("た", "ていた", "だった") else e) for e in ends]
+    runs(past, lambda k: 6 if k == "た" else 4, "repeated_endings")
+    exact = [e if e in ("ていた", "だった", "のだ", "ている", "である") else None for e in ends]
+    if not any(f["rule"] == "repeated_endings" for f in found):
+        runs(exact, 3, "repeated_endings")
+    subjects = [(m.group(1) if (m := SUBJECT.match(s)) else None) for _, s in rows]
+    runs(subjects, 3, "repeated_subject")
+    runs(["短" if len(s) < 15 else None for _, s in rows], 4, "short_run")
+
+    seen = {}
+    for at, s in rows:
+        key = norm(s)
+        if len(key) >= 8 and key in seen:
+            add("repeated_sentence", at, s)
+        seen[key] = at
+
+    grams, reported = defaultdict(list), set()
+    for index, (at, s) in enumerate(rows):
+        for i in range(len(s) - 8):
+            gram = s[i:i + 9]
+            if KANA.search(gram) and "、" not in gram:
+                grams[gram].append((index, at + i))
+    for gram, places in sorted(grams.items(), key=lambda kv: kv[1][0][1]):
+        first, last = places[0], places[-1]
+        same = norm(rows[first[0]][1]) == norm(rows[last[0]][1])
+        if first[0] != last[0] and not same and (first[0], last[0]) not in reported:
+            reported.add((first[0], last[0]))
+            add("repeated_phrase", last[1], gram)
+
+    def cluster(pattern, rule, least, density=0):
+        hits = list(pattern.finditer(masked))
+        if len(hits) >= least and len(hits) * density <= len(masked.replace(GAP, "")):
+            return [add(rule, m.start(), masked[max(0, m.start() - 8):m.end() + 12].replace(GAP, "")) for m in hits]
+
+    cluster(STOCK, "stock_phrases", 2)
+    cluster(ABSTRACT, "abstract_subject", 1)
+    cluster(CONTRAST, "contrast", 3)
+    hedges = list(HEDGE.finditer(masked))
+    size = len(masked.replace(GAP, "").strip())
+    if len(hedges) >= 4 and len(hedges) * 120 > size:
+        add("hedges", hedges[0].start(), f"{len(hedges)}回: " + "、".join(m.group() for m in hedges[:8]))
+
+    for _, b in spans:
+        tail = re.match(r"\s*([^。\n" + GAP + r"]+)。", masked[b + 1:])
+        if tail and EMOTION.search(tail.group(1)):
+            add("emotion_after_line", b + 1 + tail.start(1), tail.group(1))
+
+    if KANA.search(text):
+        notation(text, masked, add)
+        paragraphs(text, masked, add)
+    return sorted(found, key=lambda f: (f["line"], f["rule"]))
+
+
+def brief(text, person=None, length=None, forbid=()):
+    """Check the countable terms of a request. Quoted speech never decides the narrator's person."""
+    spans, _ = quotes(text)
+    masked = narration(text, spans)
+    size, errors = len(text.strip()), []
+
+    def error(rule, detail, at=None):
+        errors.append(dict(rule=rule, detail=detail, **({} if at is None else {"line": text.count("\n", 0, at) + 1})))
+
+    speaking = list(SELF.finditer(masked))
+    # A thought or two may slip in unquoted; three or more means that the narrator is "I".
+    if person == "third" and len(speaking) > 2:
+        error("person", f"三人称の指定だが、地の文に一人称が{len(speaking)}回ある", speaking[0].start())
+    if person == "first" and not speaking:
+        error("person", "一人称の指定だが、地の文に一人称が一度もない")
+    if length and not length[0] <= size <= length[1]:
+        error("length", f"{size}字。指定は{length[0]}〜{length[1]}字")
+    for word in forbid:
+        if word in text:
+            error("forbidden", word, text.index(word))
+    return errors
+
+
+def notation(text, masked, add):
+    for m in re.finditer(r"。[」』]", text):
+        add("notation_period", m.start(), text[max(0, m.start() - 10):m.end()])
+    for m in re.finditer(r"[！？](?=[^！？!?」』）〉》\s　…―])", text):
+        add("notation_space", m.start(), text[max(0, m.start() - 8):m.end() + 6])
+    for m in re.finditer(r"(?<![…―—])(?:…|―|—)(?![…―—])", text):
+        add("notation_pair", m.start(), text[max(0, m.start() - 8):m.end() + 6])
+
+
+def paragraphs(text, masked, add):
+    plain, at, talk, talk_at, short, short_at = [], 0, 0, 0, 0, 0
+    for line in text.split("\n") + [None]:
+        body = None if line is None else line.strip(" 　\t")
+        if body == "":
+            at += len(line) + 1
+            continue
+        rest = None if body is None else masked[at:at + len(line)].replace(GAP, "").strip(" 　")
+        if body and rest == "":
+            talk_at = talk_at if talk else at
+            talk += 1
+        else:
+            if talk >= 10:
+                add("dialogue_run", talk_at, f"台詞だけの行が{talk}連続")
+            talk = 0
+        if body and rest and body[0] not in "「『（#＊*◆◇■□―" and len(body) <= 20:
+            short_at = short_at if short else at
+            short += 1
+        else:
+            if short >= 5:
+                add("one_line_paragraphs", short_at, f"短い段落が{short}連続")
+            short = 0
+        if line is None:
+            break
+        if rest and body[0] not in "「『（#＊*◆◇■□―…—|<" and len(body) > 8:
+            plain.append((at, line.startswith("　"), body))
+        at += len(line) + 1
+    marked = sum(1 for p in plain if p[1])
+    if len(plain) >= 3 and 0 < marked < len(plain):
+        odd = next(p for p in plain if p[1] != (marked * 2 >= len(plain)))
+        add("notation_indent", odd[0], odd[2][:20])
