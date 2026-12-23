@@ -3,6 +3,7 @@ spring:
     name: zenith-engine-chara-index
 
 server:
+  address: 127.0.0.1
   port: ${ZENITH_ENGINE_PORT:18081}
 
 chara:

@@ -7,6 +7,7 @@ from pathlib import Path
 import sys
 import threading
 import unittest
+from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -40,7 +41,11 @@ class Stub(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = urlparse(self.path).path
-        if path == "/api/health":
+        if path == "/redirect":
+            self.send_response(302)
+            self.send_header("Location", "/api/health")
+            self.end_headers()
+        elif path == "/api/health":
             self.reply({"status": "ok", "characters": 3, "lines": 16, "skippedLines": 0,
                         "corpusDir": "./corpus", "rustxngBaseUrl": "http://127.0.0.1:29483",
                         "rustxngEnabled": True})
@@ -100,6 +105,30 @@ class EngineClientTests(unittest.TestCase):
         with self.assertRaises(ValueError) as ctx:
             ze.status("http://127.0.0.1:1")
         self.assertIn("任意のローカル連携", str(ctx.exception))
+
+    def test_local_origin_validation(self):
+        self.assertEqual(ze.base_url("http://localhost:18081/"), ze.DEFAULT_URL)
+        self.assertEqual(ze.base_url("http://[::1]:18081"), "http://[::1]:18081")
+        for url in ("https://127.0.0.1:18081", "http://example.com:18081",
+                    "http://127.0.0.1:18081@external.example:80", "http://127.0.0.1:18081/path",
+                    "http://127.0.0.1:18081?x=1", "http://127.0.0.1:18081#x",
+                    "http://127.0.0.1", "http://127.0.0.1:99999", "http://127.0.0.1:0",
+                    "http://127.0.0.1:18081\n"):
+            with self.subTest(url=url), self.assertRaisesRegex(ValueError, "ローカル"):
+                ze.status(url)
+
+    def test_no_redirect(self):
+        with self.assertRaisesRegex(ValueError, "302"):
+            ze._get(self.base, "/redirect")
+
+    def test_response_bound(self):
+        with patch.object(ze, "MAX_RESPONSE_BYTES", 8):
+            with self.assertRaisesRegex(ValueError, "上限"):
+                ze.status(self.base)
+
+    def test_proxy_ignored(self):
+        with patch.dict("os.environ", {"http_proxy": "http://127.0.0.1:1", "no_proxy": ""}):
+            self.assertEqual(ze.status(self.base)["status"], "ok")
 
     def test_cli(self):
         out, err = io.StringIO(), io.StringIO()

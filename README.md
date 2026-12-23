@@ -83,6 +83,8 @@ python3 $Z threads threads.json                    # 伏線と約束の返し忘
 
 ## ZENITH Engine（キャラ索引）
 
+1.5.1: 作品・場面で声集計の範囲を統一し、検索の上位件数だけを保持。通信は既定のローカル接続に限定し、JavaのCIを追加。詳しくはCHANGELOGを参照。
+
 キャラ作品向けの内蔵構成要素。Spring Boot のローカルサービス（[`services/zenith-engine`](services/zenith-engine/)）が、利用者の手元の台詞コーパスから話者帰属つきのキャラ索引を作り、プラグインの `engine` コマンドから検索と声サンプルの取得ができる。
 
 ```sh
