@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "zenith-novel"
-version = "1.0.0"
+version = "1.1.0"
 description = "Japanese-first planning and review engine for novels and character-driven game scenarios"
 readme = "README.md"
 requires-python = ">=3.10"

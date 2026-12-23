@@ -94,6 +94,11 @@ class ProseTests(unittest.TestCase):
         "notation_space": "「待て！まだ早い」",
         "notation_pair": "「それは…違う」",
         "notation_indent": "　朝の市場は魚の匂いがした。\n値札だけが先に並んでいる。\n　客はまだ一人も来ていない。",
+        "reaction_chain": "　彼は息を呑んだ。彼女は目を見開いた。老人は絶句した。",
+        "dialogue_sandwich": "「行くぞ」\n　彼は扉を見た。\n「待て」\n　彼女は首を振った。\n「もう決めた」",
+        "repeated_closing": "　彼は荷物をまとめた。明日はきっと晴れるだろう。\n□\n　彼女は荷物をまとめた。明日はきっと晴れるだろう。",
+        "redundant_restatement": "　彼は扉を開けて中に入った。扉を開けて彼は中に入った。",
+        "unearned_praise": "　彼は素晴らしい剣士だった。",
     }
 
     def test_planted_defects(self):

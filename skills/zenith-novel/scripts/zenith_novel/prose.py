@@ -39,7 +39,22 @@ FIX = {
     "notation_pair": "……と――は2字分で使う。",
     "notation_indent": "字下げの有無を全段落でそろえる。",
     "sealed_literal": "伏せた語が出ている。視点人物が知る方法を作るか、消す。",
+    "reaction_chain": "全員に同じ驚きをさせない。前の反応を受けた人物は、予測と経験から違う反応にする。",
+    "dialogue_sandwich": "短い地の文で台詞を等間隔に挟まない。地の文を段落にまとめるか、台詞を連ねる。",
+    "repeated_closing": "場面の締めを同型にしない。各場面を、人物の次の判断や行動で閉じる。",
+    "redundant_restatement": "同じ内容の言い直しは片方を消す。残すなら判断か行動に替える。",
+    "unearned_praise": "称賛には根拠を添える。数値・固有名・結果で示せない称賛は地の文から消す。",
 }
+
+REACTION = ("目を見開", "目を丸く", "息を呑", "息をのん", "絶句", "言葉を失",
+            "驚愕", "愕然", "呆然", "動揺", "震え", "固まった", "固まり",
+            "声を上げ", "叫んだ", "叫び", "仰天", "狼狽", "怯え",
+            "驚いた", "驚きに", "凍りつ", "立ち尽く", "息を止め")
+PRAISE = ("素晴らしい", "素晴らしく", "完璧", "天才", "誰もが認める", "誰もがその",
+          "圧倒的な実力", "類まれ", "類いまれ", "非の打ちどころ", "驚異的",
+          "比類なき", "誰をも魅了", "皆が魅了", "誰からも愛され",
+          "完璧な実力", "素晴らしい才能")
+EVIDENCE = re.compile(r"[0-9０-９]|[ァ-ヶー]{3,}|ことで|おかげで|結果として|ために成し|を成し遂げ|を救っ|を倒し")
 
 
 def quotes(text):
@@ -164,9 +179,98 @@ def lint(text):
             add("emotion_after_line", b + 1 + tail.start(1), tail.group(1))
 
     if KANA.search(text):
+        structure(text, rows, add)
         notation(text, masked, add)
         paragraphs(text, masked, add)
     return sorted(found, key=lambda f: (f["line"], f["rule"]))
+
+
+def _bigrams(s):
+    s = re.sub(r"[\s、。！？!?「」『』――…]", "", s)
+    return {s[i:i + 2] for i in range(len(s) - 1)}
+
+
+def structure(text, rows, add):
+    """Structural candidates, ported from the generic half of the v49
+    structural checks: shapes no single sentence can show. `rows` are the
+    masked narration sentences, so quoted speech is out of scope here.
+    Every hit stays a prompt to reread; nothing is auto-edited."""
+
+    def clean(s):
+        return s.replace(GAP, "")
+
+    run = []
+    for at, s in [*rows, (0, "")]:
+        if s and len(s) <= 22 and any(m in s for m in REACTION):
+            run.append((at, s))
+            continue
+        if len(run) >= 3:
+            add("reaction_chain", run[0][0], " / ".join(clean(r[1])[:12] for r in run))
+        run = []
+
+    for at, s in rows:
+        if any(m in s for m in PRAISE) and not EVIDENCE.search(s):
+            add("unearned_praise", at, clean(s))
+
+    for (a_at, a), (_, b) in zip(rows, rows[1:]):
+        if norm(a) == norm(b) or min(len(a), len(b)) < 10:
+            continue
+        ga, gb = _bigrams(a), _bigrams(b)
+        if ga and gb and len(ga & gb) / min(len(ga), len(gb)) >= 0.30:
+            add("redundant_restatement", a_at, clean(a)[:24] + " / " + clean(b)[:24])
+
+    units = []
+    at = 0
+    for line in text.split("\n"):
+        body = line.strip(" 　\t")
+        if body:
+            if body == "□":
+                kind = "break"
+            elif re.fullmatch(r"[ァ-ヶー・ーッ！!？?。\s]+", body):
+                kind = "effect"
+            else:
+                quoted = sum(len(m) for m in re.findall(r"「[^」]*」|『[^』]*』", body))
+                plain = len(re.sub(r"\s", "", body))
+                kind = "dialogue" if body.startswith(("「", "『")) or (plain and quoted / plain >= 0.5) else "narration"
+            units.append((kind, at + len(line) - len(line.lstrip()), body))
+        at += len(line) + 1
+
+    seq = [u for u in units if u[0] != "break"]
+    i = 0
+    while i < len(seq):
+        if seq[i][0] != "dialogue":
+            i += 1
+            continue
+        j, cycles = i, 0
+        while (j + 2 < len(seq) and seq[j + 1][0] == "narration"
+               and len(re.sub(r"\s", "", seq[j + 1][2])) <= 20 and seq[j + 2][0] == "dialogue"):
+            cycles += 1
+            j += 2
+        if cycles >= 2:
+            add("dialogue_sandwich", seq[i][1], " / ".join(u[2][:12] for u in seq[i:j + 1]))
+            i = j + 1
+        else:
+            i += 1
+
+    breaks = [u[1] for u in units if u[0] == "break"]
+    finals = []
+    for seg, edge in enumerate([*breaks, len(text) + 1]):
+        lo = breaks[seg - 1] if seg else -1
+        inside = [(a, s) for a, s in rows if lo < a < edge]
+        if inside:
+            finals.append(inside[-1])
+    used = set()
+    for i, (a_at, a) in enumerate(finals):
+        if i in used or len(a) < 10:
+            continue
+        cluster = [(a_at, a)]
+        for j, (b_at, b) in enumerate(finals[i + 1:], i + 1):
+            ga, gb = _bigrams(a), _bigrams(b)
+            if ga and gb and len(ga & gb) / len(ga | gb) >= 0.45:
+                cluster.append((b_at, b))
+                used.add(j)
+        if len(cluster) >= 2:
+            add("repeated_closing", cluster[0][0], " / ".join(clean(s) for _, s in cluster))
 
 
 def brief(text, person=None, length=None, forbid=()):
