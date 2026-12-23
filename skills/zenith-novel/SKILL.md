@@ -3,7 +3,7 @@ name: zenith-novel
 description: 日本語の小説とゲームシナリオを、設計・執筆・改稿・検査する執筆エンジン。文庫向けの長編や短編、連載の続き、二次創作、群像劇、戦闘場面、台詞枠と選択肢のある台本、キャラクターストーリー、ボイス台詞、アイテム文に使う。Use when the user asks to write, continue, plan, revise or review Japanese (or English) fiction, light novels, fanfiction, or game scenarios, dialogue scripts, branching choices and character stories. Not for translation-only, business writing or code.
 license: MIT
 metadata:
-  version: "1.2.0"
+  version: "1.3.0"
   hermes:
     tags: [fiction, novel, japanese, game-scenario, screenwriting, editing]
 ---
@@ -22,7 +22,7 @@ metadata:
 | 長編・シリーズの構成、連載の1話、短編の構成 | `references/bunko-craft.md`、`references/longform.md` | `continuity.md`、該当するジャンルの節 |
 | 謎解き、恋愛、怪異、サスペンス、異能・異世界、喜劇、日常・お仕事 | 上の行に加えて `references/genre.md` の該当する節 | |
 | ゲーム台本、選択肢、ボイス、キャラクターストーリー、アイテム文 | `references/scenario-craft.md` | 検査や書き出しをするなら `scenario-format.md`。会話・群像・戦闘は上と同じ |
-| 連載の続き、二次創作 | `references/continuity.md`、`references/workflow.md` | `dialogue.md` |
+| 連載の続き、二次創作、クロスオーバー | `references/continuity.md`、`references/workflow.md` | 原作との分岐・知識状態・ルール衝突 `crossover.md`、`dialogue.md` |
 | 改稿・推敲 | `references/revision.md` | 弱い箇所に対応する資料 |
 | 講評・比較 | `references/rubric.md`、`references/evaluation.md` | `revision.md`、感情の分類と弧 `emotion.md` |
 
