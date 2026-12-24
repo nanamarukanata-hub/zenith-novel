@@ -1,6 +1,6 @@
 ---
 name: zenith-novel
-description: 日本語の小説とゲームシナリオを、設計・執筆・改稿・検査する執筆エンジン。文庫向けの長編や短編、連載の続き、二次創作、群像劇、戦闘場面、台詞枠と選択肢のある台本、キャラクターストーリー、ボイス台詞、アイテム文に使う。Use when the user asks to write, continue, plan, revise or review Japanese (or English) fiction, light novels, fanfiction, or game scenarios, dialogue scripts, branching choices and character stories. Not for translation-only, business writing or code.
+description: 日本語の小説とゲームシナリオを、設計・執筆・改稿・検査する執筆エンジン。文庫向けの長編や短編、連載の続き、二次創作、群像劇、戦闘場面、台詞枠と選択肢のある台本、キャラクターストーリー、ボイス台詞、アイテム文、日本語キャラクターRP・なりきりに使う。Use when the user asks to write, continue, plan, revise or review Japanese (or English) fiction, light novels, fanfiction, or game scenarios, dialogue scripts, branching choices, roleplay and character stories. Not for translation-only, business writing or code.
 license: MIT
 metadata:
   version: "1.6.0"
@@ -26,6 +26,8 @@ metadata:
 | キャラ作品、原作キャラの声の再現、キャラ索引の検索 | `references/zenith-engine.md` | 声の外挿規律 `crossover.md`、感情の分類と弧 `emotion.md` |
 | 長編・連載を複数回に分けて回す、分業で進める | `references/harness.md`、`references/workflow.md` | 台帳の置き場にノート基盤を使うなら `obsidian.md`、整合性 `continuity.md` |
 | 原作シートや台帳をノート基盤（Obsidian 等）で管理する | `references/obsidian.md` | 原作シートと台帳の作法 `crossover.md`、想起の作法 `continuity.md` |
+| 日本語ラノベ・Web小説の文体調整 | `references/zenith-jp-rp.md` のJP節 | 上の小説に必要な資料 |
+| なりきり・キャラクターRP | `references/zenith-jp-rp.md` のRP節 | 原作照合・声・長期連載の関連資料 |
 | 改稿・推敲 | `references/revision.md` | 弱い箇所に対応する資料 |
 | 講評・比較 | `references/rubric.md`、`references/evaluation.md` | `revision.md`、感情の分類と弧 `emotion.md` |
 
@@ -58,6 +60,7 @@ python3 SKILL_DIR/scripts/zenith.py inspect scene.json draft.txt          # 秘�
 python3 SKILL_DIR/scripts/zenith.py lint draft.txt --person third --length 2000 3000   # 人称・字数・文体（--forbid 語 も可）
 python3 SKILL_DIR/scripts/zenith.py script check scene.json script.json   # 台本の分岐・話者・秘密・字数
 python3 SKILL_DIR/scripts/zenith.py script render script.json --format md # 読み合わせ用。csv は収録・翻訳用
+python3 SKILL_DIR/scripts/zenith.py recall scene.json --query "港 救難" --controlled sui # RP用の選択式文脈
 python3 SKILL_DIR/scripts/zenith.py threads threads.json                  # 長編の伏線・約束の返し忘れ
 python3 SKILL_DIR/scripts/zenith.py blind a.txt b.txt --out evaluation    # 書き手を伏せた比較
 ```
