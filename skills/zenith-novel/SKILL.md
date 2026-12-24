@@ -3,7 +3,7 @@ name: zenith-novel
 description: 日本語の小説とゲームシナリオを、設計・執筆・改稿・検査する執筆エンジン。文庫向けの長編や短編、連載の続き、二次創作、群像劇、戦闘場面、台詞枠と選択肢のある台本、キャラクターストーリー、ボイス台詞、アイテム文、日本語キャラクターRP・なりきりに使う。Use when the user asks to write, continue, plan, revise or review Japanese (or English) fiction, light novels, fanfiction, or game scenarios, dialogue scripts, branching choices, roleplay and character stories. Not for translation-only, business writing or code.
 license: MIT
 metadata:
-  version: "1.6.0"
+  version: "1.7.0"
   hermes:
     tags: [fiction, novel, japanese, game-scenario, screenwriting, editing]
 ---
@@ -66,7 +66,7 @@ python3 SKILL_DIR/scripts/zenith.py threads threads.json                  # 長�
 python3 SKILL_DIR/scripts/zenith.py blind a.txt b.txt --out evaluation    # 書き手を伏せた比較
 ```
 
-**ZENITH Engine（キャラ作品ではこちらを使う）**：原作キャラの索引検索と声の再現のための内蔵構成要素。サービス（リポジトリの `services/zenith-engine/`、Spring Boot）は利用者が手元で起動する任意のローカル連携で、索引は利用者が自分の資料から手元で作る。通信するのはこの `engine` コマンドだけで、相手は自分のローカルサービスに限る。サービスが無くても上の道具は全部動く。作法は `references/zenith-engine.md`。
+**ZENITH Engine（キャラ作品ではこちらを使う）**：原作キャラの索引検索と声の再現のための内蔵構成要素。サービス（リポジトリの `services/zenith-engine/`、Spring Boot）は利用者が手元で起動する任意のローカル連携で、索引は利用者が自分の資料から手元で作る。通信は engine のほか、明示した任意の source-search、mcp-search、model、model-pair のみ。正本・秘密を外部検索へ送らない。サービスが無くても上の道具は全部動く。作法は `references/zenith-engine.md`。
 
 ```sh
 python3 SKILL_DIR/scripts/zenith.py engine status                 # サービスの稼働と索引の規模
