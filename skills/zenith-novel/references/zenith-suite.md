@@ -30,3 +30,15 @@
 ```
 
 RP評価では10ターン以上の同じ設定を基準に、人物知識、主体性、口調、関係変化、場面進行、言い直しの有無を別々に評価する。成人向け主題は成人であること、合意、境界の一貫性も別項目にする。モデル配布元のライセンスと利用条件を確認し、必要に応じてホスト側で設定する。
+
+## Connect / Memory / Search
+
+`source-search PROVIDER QUERY` はプレビュー。anilist、bangumi、narou、mediawiki（日本語Wikipedia）に限定し、`--public` で短い公開検索語のみ送信する。作品資料、秘密、原稿は送らない。
+`mcp-search --base-url http://127.0.0.1:8080 --tool search --arguments args.json --send` はローカルstateless MCP JSON応答（2026-07-28）で明示的にread-only宣言されたツールだけ呼ぶ。出力は未承認候補。旧版プロトコル、SSE、stdio、認証は非対応。
+`model` / `model-pair` は利用者が起動したOpenAI互換ローカルサーバーへの明示実行。実行結果のusageはサーバーが返したものだけを表示する。モデルやサーバーは同梱しない。外部転送されないサーバーであることを確認し、利用許諾に従う。
+
+記憶ファイルの例：
+```json
+{"schema":1,"series":"潮待ちの灯","branch":"rescue","turns":[{"id":"t1","episode":1,"status":"approved","slots":["harbor/signal"]}]}
+```
+`recall scene.json --query 灯台 --history turns.json --vector` は直近12の承認済みターンに重みを付ける。未来話・他分岐・秘密・未承認の内容を想起しない。言い換えや未登録の事実を自動で学習しない。文字bigram類似度は表記寄りの検索であり、意味検索ではない。
