@@ -78,6 +78,12 @@ MIT License · PROJECT OMEGA contributors · https://github.com/nanamarukanata-h
 出典：ZENITH Novel SKILL.md と references/（workflow, bunko-craft, narration, dialogue, ensemble, combat, emotion, longform, genre, continuity, crossover, zenith-engine, scenario-craft, scenario-format, revision, rubric, evaluation, harness, obsidian）。原版の出典・ライセンスの記録は同リポジトリを参照。特定作品の資料・原稿・第三者のスキル本文は含まない。
 NotebookLMの仕様： https://support.google.com/gemininotebook/answer/16215270 および https://support.google.com/gemininotebook/answer/16179559
 
+## 追加：日本語ラノベ・対話RP（手動）
+
+日本語では地の文の観察・判断・行動をつなげ、同じ意味の説明を台詞の直後に置かない。紙とWebの改行は指定に従う。キャラごとに相手別呼称・敬語・目的・秘密を照合する。
+
+RPはユーザー担当とAI担当を分け、ユーザーの選択や内心を代行しない。関連する確定情報のみ手動で選び、必須事実は省かない。知らない情報、後の時点、未承認のIFは選択しない。新しい出来事は承認候補として記録し、正本に反映するのは作者だけ。成人向け主題では年齢・合意・境界を確認し、提供側の規則に従う。ここでは自動検索・記憶圧縮・機械検査は動かない。
+
 ## MIT License
 
 MIT License
