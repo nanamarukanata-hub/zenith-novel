@@ -9,13 +9,13 @@ Scope: candidates from the Japanese fiction / RP / canon research. A reference i
 | [novel2agent-jp](https://github.com/kgmkm/novel2agent-jp) | MIT confirmed; existing scene validator + new Recall, avoid TOML/JSON parallel truth |
 | [light-novel-skill](https://github.com/SilentMalachite/light-novel-skill) | Apache-2.0 confirmed; independent JP rubric; avoid mandatory ratios, duplicate files |
 | [fiction-prose-jp](https://github.com/MetamoL/fiction-prose-jp) | license not retrieved; existing prose checker and independent JP guidance, no copying |
-| [story-skills](https://github.com/danjdewhurst/story-skills) | MIT confirmed; existing scene/threads equivalent in part; cross-chapter death/state checker pending |
+| [story-skills](https://github.com/danjdewhurst/story-skills) | MIT confirmed; existing scene/threads equivalent in part; explicit state transition checker implemented; free-text inference pending |
 | [novel-hint](https://github.com/chianglianglin/novel-hint) | MIT confirmed; seven-category audit adapted; notice retained |
-| [SillyTavern](https://github.com/SillyTavern/SillyTavern), World Info, Chat Vectorization | independent keyword recall; vector retrieval pending |
+| [SillyTavern](https://github.com/SillyTavern/SillyTavern), World Info, Chat Vectorization | independent keyword recall; optional character bigram retrieval added; semantic vectors pending |
 | [RisuAI](https://github.com/kwaroran/RisuAI) | independent recall and user-controlled RP; long-term summarization pending |
 | [Character Card V3](https://github.com/kwaroran/character-card-spec-v3) | data-only JSON V3 import, no executable extensions |
 | CharacterVault, Silly Tavern Explorer | existing data-only ingest; no GUI replacement |
-| [Yarn Spinner](https://github.com/YarnSpinnerTool), [Ink](https://github.com/inkle/ink), Twine, Ren'Py | existing branch checker; external format adapters pending |
+| [Yarn Spinner](https://github.com/YarnSpinnerTool), [Ink](https://github.com/inkle/ink), Twine, Ren'Py | existing branch checker; four restricted static format adapters added; full compatibility pending |
 
 ## Further review (not integrated)
 
@@ -35,3 +35,12 @@ Next gate: confirm licenses for actual files, compare with existing functions, i
 ## Initial measurement
 
 Synthetic starter scene plus 1,000 optional facts, query matching one. Full compact scene 216,488 UTF-8 bytes; Recall 3,407 bytes (3 facts, including both required). Median of 9 alternated calls: full 37.66 ms, Recall 36.32 ms in this environment. Different information coverage, not lossless compression; no claim of model token savings or writing quality. Five new tests passed. Full existing test suite and live host recognition pending.
+
+## Second implementation batch
+
+- Chronicle: the structured cross-chapter state checks cover the state-audit aspects of Story Skills, Storywright, Fictionist Skill and RPG-Diary. It does not replace authored canon, nor infer states from prose.
+- Knowledge: 15 provider categories, authorized local JSON only. AniList GraphQL media, list envelopes and MediaWiki search entries have explicit parsing; other providers use the documented normalized metadata shape. No live MCP/API connection is implemented.
+- Branch: basic static subsets of Twee, Yarn, Ink and Ren'Py convert to the existing native graph checker. Dynamic constructs are refused.
+- Measure: paired mechanical constraints on supplied outputs; not a reimplementation of the named RP research benchmarks, and no inference execution.
+- Japanese search: opt-in NFKC and character bigram ranking, not morphological search or vector RAG.
+- Windows CI failure in prior PR was caused by a missing UTF-8 test fixture encoding. Fixed. New local tests 15/15. Full CI pending.
