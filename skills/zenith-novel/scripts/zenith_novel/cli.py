@@ -22,7 +22,7 @@ from .ingest import ingest
 from .prose import brief, lint
 from .review import inspect, blind
 from .scene import prepare, require
-from . import __version__, script, threads
+from . import __version__, script, threads, recall
 
 
 def options():
@@ -73,6 +73,12 @@ def options():
     a.add_argument("--person", choices=["first", "third"], help="person of the narration")
     a.add_argument("--length", type=int, nargs=2, metavar=("MIN", "MAX"), help="allowed characters")
     a.add_argument("--forbid", nargs="+", default=[], metavar="WORD", help="words the request rules out")
+    a = sub.add_parser("recall", help="compile a bounded RP context from authorized scene facts")
+    a.add_argument("scene")
+    a.add_argument("--query", default="", help="optional relevant terms, separated by spaces")
+    a.add_argument("--controlled", nargs="*", default=[], help="user-controlled character IDs")
+    a.add_argument("--budget", type=int, default=16000)
+    a.add_argument("--engine")
     sub.add_parser("threads", help="audit a long-form ledger of promises and clues").add_argument("ledger")
     eng = sub.add_parser("engine", help="query the local ZENITH Engine character index (optional service)").add_subparsers(
         dest="action", required=True)
@@ -143,6 +149,9 @@ def dispatch(a):
         require(text.strip(), "empty manuscript")
         return dict(chars=len(text.strip()), errors=brief(text, a.person, a.length, a.forbid), findings=lint(text),
                     review_required=True)
+    if a.op == "recall":
+        return recall.pack(load(a.scene), a.query, a.budget, a.controlled,
+                           bind(a.engine) if a.engine else None)
     if a.op == "threads":
         return threads.check(load(a.ledger), Path(a.ledger).parent)
     if a.op == "engine":
