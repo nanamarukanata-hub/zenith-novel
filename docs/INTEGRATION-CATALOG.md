@@ -44,3 +44,12 @@ Synthetic starter scene plus 1,000 optional facts, query matching one. Full comp
 - Measure: paired mechanical constraints on supplied outputs; not a reimplementation of the named RP research benchmarks, and no inference execution.
 - Japanese search: opt-in NFKC and character bigram ranking, not morphological search or vector RAG.
 - Windows CI failure in prior PR was caused by a missing UTF-8 test fixture encoding. Fixed. New local tests 15/15. Full CI pending.
+
+## Third batch: connectivity and memory
+
+- Four public metadata adapters (AniList, Bangumi, Narou, Japanese Wikipedia) with explicit opt-in. Official documentation: https://docs.anilist.co/guide/graphql/ ; https://bangumi.github.io/api/ ; https://dev.syosetu.com/man/api/ ; https://www.mediawiki.org/wiki/API:Search . All four response formats tested with fixtures; live requests from this environment returned URLError. No API access claim.
+- Local MCP 2026-07-28 stateless JSON-only, read-only annotated tools; https://modelcontextprotocol.io/specification/2026-07-28/changelog . Stub protocol checks only. Legacy MCP, SSE and stdio pending.
+- Optional local OpenAI-compatible model and paired generation with same model and output limit, HTTP loopback tested with stub. No actual model server on tested ports. Codex CLI evaluation attempted but failed before inference on read-only state DB. No real-model ranking.
+- Approved-turn fact-slot memory and optional sparse Japanese bigram cosine ranking; not semantic embeddings, not a full external RAG runtime. Existing required facts and visibility gates preserved.
+- Prior CI for second batch: 5/5 jobs, 114 Python tests across matrix. Third batch local tests: 24/24 (15 prior + 9 new). Full CI pending.
+- All listed SS/S/A candidates are tracked. Their specific proprietary interfaces, model weights, licensed corpora, full API compatibility, full script interpreter and research benchmarks are not copied or asserted integrated.
