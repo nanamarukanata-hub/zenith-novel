@@ -10,7 +10,7 @@ from zenith_novel.ingest import parse
 
 class RecallTests(unittest.TestCase):
     def setUp(self):
-        self.scene = json.loads((ROOT / "zenith_novel" / "starter.json").read_text())
+        self.scene = json.loads((ROOT / "zenith_novel" / "starter.json").read_text(encoding="utf-8"))
 
     def add(self, key, value, known=("*",)):
         self.scene["facts"].append(dict(id=key,work="harbor",key=key,layer="canon",
