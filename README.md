@@ -98,6 +98,18 @@ python3 $Z ingest character.json
 
 日本語小説・RPの作法は [ZENITH JP / RP](skills/zenith-novel/references/zenith-jp-rp.md)。NotebookLMでも手動版を利用できる。
 
+## ZENITH 統合ツール（オフライン）
+
+```sh
+python3 $Z chronicle ledger.json
+python3 $Z knowledge anilist metadata.json
+python3 $Z script import story.twee --format twee
+python3 $Z measure manifest.json
+python3 $Z recall scene.json --query "灯台修理" --related
+```
+
+長期イベントの状態監査、メタデータ候補化、静的台本の変換、同条件の機械比較、日本語の任意の文字bigram想起。使用法・制約は [ZENITH suite](skills/zenith-novel/references/zenith-suite.md)。外部サービス接続・モデル自動起動・外部脚本の完全互換ではない。
+
 ## ZENITH Engine（キャラ索引）
 
 1.5.1: 作品・場面で声集計の範囲を統一し、検索の上位件数だけを保持。通信は既定のローカル接続に限定し、JavaのCIを追加。詳しくはCHANGELOGを参照。
