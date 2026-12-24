@@ -81,11 +81,46 @@ python3 $Z threads threads.json                    # 伏線と約束の返し忘
 
 `python3 -m pip install .` を行うと、同じものを `zenith-novel` コマンドとして使える。
 
-## NotebookLM単体版（1.6.0）
+## NotebookLM単体版（1.7.0）
 
 [ZENITH-Novel-NotebookLM.md](notebooklm/ZENITH-Novel-NotebookLM.md) をソースに追加するだけで、Python・Javaなしの執筆手順を利用できる。作品資料は権利を持つもののみ別ソースとして追加し、対象時点に不要なものは選択しない。必要に応じ、ファイル内のカスタム指示をチャット設定へ貼る。機械検査・自動索引・自動SAVEは通常版の機能で、NotebookLMでは実行されない。創作回答が拒否される場合があり、実機の文章品質・速度・トークン消費は未測定。
 
 通常版は `plan scene.json --format prompt --compact` で、省サイズの行形式を任意選択できる。旧形式より大きくなる場合は旧形式へ戻す。事実・知識・出典・順序・制約を削らない。実トークンの削減を保証するものではない。
+
+## ZENITH Recall（日本語RP用）
+
+```sh
+python3 $Z recall scene.json --query "港 救難" --controlled sui --budget 16000
+python3 $Z ingest character.json
+```
+
+既存の正典・知識解決を使い、必須事実・場面制約を保ったうえで、関連語に一致する任意事実だけを予算内に選ぶ。通常の plan は変更しない。文字列一致のため意味検索ではなく、予算はUTF-8バイト数。未選択の情報は未確認として扱い、必要なら required を追加する。V2/V3のJSONカードは未承認候補としてのみ取り込み、拡張コード・システムプロンプトは実行しない。
+
+日本語小説・RPの作法は [ZENITH JP / RP](skills/zenith-novel/references/zenith-jp-rp.md)。NotebookLMでも手動版を利用できる。
+
+## ZENITH 統合ツール（オフライン）
+
+```sh
+python3 $Z chronicle ledger.json
+python3 $Z knowledge anilist metadata.json
+python3 $Z script import story.twee --format twee
+python3 $Z measure manifest.json
+python3 $Z recall scene.json --query "灯台修理" --related
+```
+
+長期イベントの状態監査、メタデータ候補化、静的台本の変換、同条件の機械比較、日本語の任意の文字bigram想起。使用法・制約は [ZENITH suite](skills/zenith-novel/references/zenith-suite.md)。外部サービス接続・モデル自動起動・外部脚本の完全互換ではない。
+
+## ZENITH Connect（任意）
+
+```sh
+python3 $Z source-search anilist "竹取物語" --public
+python3 $Z recall scene.json --query "灯台" --vector --history turns.json
+python3 $Z mcp-search --base-url http://127.0.0.1:8080 --send
+python3 $Z model --base-url http://127.0.0.1:1234 --model local-model prompt.txt
+python3 $Z model-pair --base-url http://127.0.0.1:1234 --model local-model a.prompt b.prompt --send
+```
+
+公開検索は4つの固定公式エンドポイントに短い検索語だけを送る。通常はプレビュー。MCP・モデルはループバック限定で `--send` を指定した場合のみ通信し、サーバーが外部に転送しないことは利用者が確認する。MCPは2026-07-28版のstateless JSON応答と明示read-only宣言のあるツールのみ。実モデル比較は未測定。記憶は承認済みの事実枠を参照し、内容は既存正典の現在の値から解決する。疎ベクトルは文字bigramであり意味埋め込みではない。
 
 ## ZENITH Engine（キャラ索引）
 

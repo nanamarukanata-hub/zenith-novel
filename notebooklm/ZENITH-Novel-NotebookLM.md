@@ -1,4 +1,4 @@
-# ZENITH Novel — NotebookLM Edition 1.6.0
+# ZENITH Novel — NotebookLM Edition 1.7.0
 
 MIT License · PROJECT OMEGA contributors · https://github.com/nanamarukanata-hub/zenith-novel
 
@@ -77,6 +77,20 @@ MIT License · PROJECT OMEGA contributors · https://github.com/nanamarukanata-h
 
 出典：ZENITH Novel SKILL.md と references/（workflow, bunko-craft, narration, dialogue, ensemble, combat, emotion, longform, genre, continuity, crossover, zenith-engine, scenario-craft, scenario-format, revision, rubric, evaluation, harness, obsidian）。原版の出典・ライセンスの記録は同リポジトリを参照。特定作品の資料・原稿・第三者のスキル本文は含まない。
 NotebookLMの仕様： https://support.google.com/gemininotebook/answer/16215270 および https://support.google.com/gemininotebook/answer/16179559
+
+## 追加：日本語ラノベ・対話RP（手動）
+
+日本語では地の文の観察・判断・行動をつなげ、同じ意味の説明を台詞の直後に置かない。紙とWebの改行は指定に従う。キャラごとに相手別呼称・敬語・目的・秘密を照合する。
+
+RPはユーザー担当とAI担当を分け、ユーザーの選択や内心を代行しない。関連する確定情報のみ手動で選び、必須事実は省かない。知らない情報、後の時点、未承認のIFは選択しない。新しい出来事は承認候補として記録し、正本に反映するのは作者だけ。成人向け主題では年齢・合意・境界を確認し、提供側の規則に従う。ここでは自動検索・記憶圧縮・機械検査は動かない。
+
+## 追加：長期連載・作品調査・台本・比較（手動）
+
+各イベントを「話数／分岐／承認状態／根拠／前提／変更前／変更後」で記録する。未承認・別分岐は正本に入れない。必要な前提が確認できない場合は、そのイベントを確定させない。人物の生死、所持品、位置、誰が何を知るか、相手別呼称を照合する。作品検索結果は候補であり、媒体・版・出典・時点を明記したうえで原作と照合する。台本は開始、選択、条件、合流、終点を表にして調べる。機械的な制約違反と人間の読み味を別々に比較する。NotebookLMではこれらのCLIは実行不可。
+
+## 追加：記憶の手動想起
+
+直近の承認済みターンが参照した事実IDを整理し、現在の正典に照合する。事実の古い値を会話履歴から復活させない。検索やモデル接続、MCPのCLIはNotebookLMでは利用できない。
 
 ## MIT License
 

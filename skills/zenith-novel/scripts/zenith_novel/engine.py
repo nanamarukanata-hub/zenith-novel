@@ -1,9 +1,8 @@
 """Client for the bundled ZENITH Engine character-index service (services/zenith-engine).
 
 The service is an optional local companion that the user runs on their own
-machine. This module is the only part of the plugin that opens a network
-connection, and it only talks to that local service (default 127.0.0.1:18081).
-Every other command works offline. Index data never leaves the user's machine
+machine. This client only talks to that local service (default 127.0.0.1:18081).
+Other optional connections have their own explicit commands. Index data never leaves the user's machine
 through this client; the corpus itself is built and held by the service.
 """
 import json

@@ -1,7 +1,7 @@
 """Plan and check novels and game scripts locally. No model calls.
 
-Every command works offline except `engine`, which talks only to the user's
-own local ZENITH Engine service (services/zenith-engine) when it is running.
+Core commands are offline. Optional explicit connections: engine, source-search,
+model, model-pair, and mcp-search. Model and MCP endpoints are loopback only.
 """
 import argparse
 import json
@@ -22,7 +22,7 @@ from .ingest import ingest
 from .prose import brief, lint
 from .review import inspect, blind
 from .scene import prepare, require
-from . import __version__, script, threads
+from . import __version__, script, threads, recall, chronicle, knowledge, benchmark, graph_import, public_search, model_bridge, mcp_bridge
 
 
 def options():
@@ -73,6 +73,44 @@ def options():
     a.add_argument("--person", choices=["first", "third"], help="person of the narration")
     a.add_argument("--length", type=int, nargs=2, metavar=("MIN", "MAX"), help="allowed characters")
     a.add_argument("--forbid", nargs="+", default=[], metavar="WORD", help="words the request rules out")
+    sub.add_parser("chronicle", help="audit approved cross-chapter state transitions").add_argument("ledger")
+    a = sub.add_parser("source-search", help="explicit public metadata query, preview by default")
+    a.add_argument("provider", choices=public_search.PROVIDERS)
+    a.add_argument("query")
+    a.add_argument("--limit", type=int, default=6)
+    a.add_argument("--public", action="store_true")
+    a = sub.add_parser("mcp-search", help="opt-in local stateless MCP read-only lookup")
+    a.add_argument("--base-url", required=True)
+    a.add_argument("--tool")
+    a.add_argument("--arguments", help="JSON file with only explicitly authorized query arguments")
+    a.add_argument("--send", action="store_true")
+    a = sub.add_parser("model", help="opt-in loopback model inference for a supplied prompt")
+    a.add_argument("prompt")
+    a.add_argument("--base-url", required=True)
+    a.add_argument("--model", required=True)
+    a.add_argument("--max-tokens", type=int, default=512)
+    a.add_argument("--send", action="store_true")
+    a = sub.add_parser("model-pair", help="opt-in same-model paired generation from supplied prompts")
+    a.add_argument("baseline")
+    a.add_argument("candidate")
+    a.add_argument("--base-url", required=True)
+    a.add_argument("--model", required=True)
+    a.add_argument("--max-tokens", type=int, default=512)
+    a.add_argument("--send", action="store_true")
+    a = sub.add_parser("knowledge", help="normalize authorized metadata exports (offline)")
+    a.add_argument("provider", choices=sorted(knowledge.PROVIDERS))
+    a.add_argument("file")
+    a.add_argument("--locator")
+    sub.add_parser("measure", help="paired deterministic checks of supplied manuscripts").add_argument("manifest")
+    a = sub.add_parser("recall", help="compile a bounded RP context from authorized scene facts")
+    a.add_argument("scene")
+    a.add_argument("--query", default="", help="optional relevant terms, separated by spaces")
+    a.add_argument("--history", help="approved fact references from past RP turns")
+    a.add_argument("--vector", action="store_true", help="opt-in sparse Japanese bigram cosine ranking")
+    a.add_argument("--related", action="store_true", help="opt-in Japanese character bigram matching")
+    a.add_argument("--controlled", nargs="*", default=[], help="user-controlled character IDs")
+    a.add_argument("--budget", type=int, default=16000)
+    a.add_argument("--engine")
     sub.add_parser("threads", help="audit a long-form ledger of promises and clues").add_argument("ledger")
     eng = sub.add_parser("engine", help="query the local ZENITH Engine character index (optional service)").add_subparsers(
         dest="action", required=True)
@@ -96,6 +134,10 @@ def options():
     a.add_argument("--base-url", help="default: ZENITH_ENGINE_URL or " + chara_engine.DEFAULT_URL)
     kinds = sub.add_parser("script", help="check or export a branching game script").add_subparsers(
         dest="action", required=True)
+    a = kinds.add_parser("import", help="convert a static narrative source subset without executing it")
+    a.add_argument("file")
+    a.add_argument("--format", choices=["twee","yarn","ink","renpy"], required=True)
+    a.add_argument("--title", default="Imported story")
     a = kinds.add_parser("check", help="audit branches, speakers, secrets and box length")
     a.add_argument("scene")
     a.add_argument("script")
@@ -143,6 +185,25 @@ def dispatch(a):
         require(text.strip(), "empty manuscript")
         return dict(chars=len(text.strip()), errors=brief(text, a.person, a.length, a.forbid), findings=lint(text),
                     review_required=True)
+    if a.op == "source-search":
+        return public_search.lookup(a.provider, a.query, a.limit, a.public)
+    if a.op == "mcp-search":
+        return mcp_bridge.run(a.base_url, a.tool, load(a.arguments) if a.arguments else None, a.send)
+    if a.op == "model-pair":
+        return model_bridge.pair(a.base_url, a.model, read_text(a.baseline), read_text(a.candidate),
+                                 a.max_tokens, a.send)
+    if a.op == "model":
+        return model_bridge.complete(a.base_url, a.model, read_text(a.prompt), a.max_tokens, a.send)
+    if a.op == "chronicle":
+        return chronicle.check(load(a.ledger))
+    if a.op == "knowledge":
+        return knowledge.normalize(a.provider, load(a.file), a.locator)
+    if a.op == "measure":
+        return benchmark.compare(load(a.manifest), Path(a.manifest).parent)
+    if a.op == "recall":
+        return recall.pack(load(a.scene), a.query, a.budget, a.controlled,
+                           bind(a.engine) if a.engine else None, a.related,
+                           load(a.history) if a.history else None, a.vector)
     if a.op == "threads":
         return threads.check(load(a.ledger), Path(a.ledger).parent)
     if a.op == "engine":
@@ -154,6 +215,8 @@ def dispatch(a):
         if a.action == "search":
             return chara_engine.search(base, a.query, a.character, a.work, a.scene, a.limit, a.web)
         return chara_engine.voice(base, a.character_id, a.work, a.scene, a.limit)
+    if a.op == "script" and a.action == "import":
+        return graph_import.convert(read_text(a.file), a.format, a.title)
     if a.op == "script" and a.action == "render":
         text = script.render(load(a.script), a.format, load(a.scene)["cast"] if a.scene else None)
         if not a.out:
