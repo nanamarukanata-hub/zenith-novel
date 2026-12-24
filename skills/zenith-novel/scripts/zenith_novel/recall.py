@@ -10,7 +10,7 @@ RP_RULES = (
 )
 
 
-def pack(doc, query, budget=16000, controlled=(), binding=None, related=False):
+def pack(doc, query, budget=16000, controlled=(), binding=None, related=False, history=None, vector=False):
     require(type(budget) is int and 0 < budget <= 1000000, "invalid byte budget")
     require(isinstance(query, str) and len(query) <= 4096, "invalid recall query")
     task, report, barred = prepare(doc, binding)
@@ -26,10 +26,21 @@ def pack(doc, query, budget=16000, controlled=(), binding=None, related=False):
     # Character bigrams of Japanese runs improve recall of compounds without
     # dependencies. Opt in; approximate matches may add irrelevant facts.
     grams = set()
-    if related:
+    if related or vector:
         for run in re.findall(r"[ぁ-ゖァ-ヺ一-龯々]+", norm(query)):
             grams.update(run[i:i+2] for i in range(len(run)-1))
         require(len(grams) <= 512, "too many related query terms")
+    remembered = {}
+    if history is not None:
+        from .memory import weights
+        remembered = weights(doc, history, binding, selected=report['selected'])
+    from math import sqrt
+    from collections import Counter
+    def sparse(text):
+        letters = re.findall(r"[ぁ-ゖァ-ヺ一-龯々]+", text)
+        return Counter(run[i:i+2] for run in letters for i in range(len(run)-1))
+    qvec = sparse(norm(query)) if vector else {}
+    qnorm = sqrt(sum(v*v for v in qvec.values()))
     required, optional = [], []
     for row in task["sources"]:
         fact = json.loads(row["text"])
@@ -38,6 +49,12 @@ def pack(doc, query, budget=16000, controlled=(), binding=None, related=False):
         else:
             hay = norm(fact["slot"] + " " + fact["value"])
             score = 4*sum(len(t) for t in terms if t in hay) + sum(g in hay for g in grams)
+            if qnorm:
+                dvec = sparse(hay)
+                dnorm = sqrt(sum(v*v for v in dvec.values()))
+                if dnorm:
+                    score += 10*sum(v*dvec.get(k,0) for k,v in qvec.items())/(qnorm*dnorm)
+            score += remembered.get(fact["slot"],0)
             if score:
                 optional.append((-score, fact["slot"], row))
     optional.sort(key=lambda item: (item[0], item[1]))
