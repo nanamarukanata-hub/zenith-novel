@@ -1,7 +1,6 @@
 """ZENITH Recall: budgeted scene facts for interactive Japanese fiction."""
 import json
 from .scene import prepare, norm, require, names
-from .prompt import build
 
 RP_RULES = (
     "RP：指定された人物の声・目的・知識・関係を守る。"
@@ -11,7 +10,7 @@ RP_RULES = (
 )
 
 
-def pack(doc, query, budget=16000, controlled=(), binding=None):
+def pack(doc, query, budget=16000, controlled=(), binding=None, related=False):
     require(type(budget) is int and 0 < budget <= 1000000, "invalid byte budget")
     require(isinstance(query, str) and len(query) <= 4096, "invalid recall query")
     task, report, barred = prepare(doc, binding)
@@ -24,6 +23,13 @@ def pack(doc, query, budget=16000, controlled=(), binding=None):
     import re
     terms = set(filter(None, (norm(x) for x in re.split(r"[\s、。！？,;]+", query))))
     require(len(terms) <= 128, "too many recall terms")
+    # Character bigrams of Japanese runs improve recall of compounds without
+    # dependencies. Opt in; approximate matches may add irrelevant facts.
+    grams = set()
+    if related:
+        for run in re.findall(r"[ぁ-ゖァ-ヺ一-龯々]+", norm(query)):
+            grams.update(run[i:i+2] for i in range(len(run)-1))
+        require(len(grams) <= 512, "too many related query terms")
     required, optional = [], []
     for row in task["sources"]:
         fact = json.loads(row["text"])
@@ -31,7 +37,7 @@ def pack(doc, query, budget=16000, controlled=(), binding=None):
             required.append(row)
         else:
             hay = norm(fact["slot"] + " " + fact["value"])
-            score = sum(len(t) for t in terms if t in hay)
+            score = 4*sum(len(t) for t in terms if t in hay) + sum(g in hay for g in grams)
             if score:
                 optional.append((-score, fact["slot"], row))
     optional.sort(key=lambda item: (item[0], item[1]))
