@@ -110,6 +110,18 @@ python3 $Z recall scene.json --query "灯台修理" --related
 
 長期イベントの状態監査、メタデータ候補化、静的台本の変換、同条件の機械比較、日本語の任意の文字bigram想起。使用法・制約は [ZENITH suite](skills/zenith-novel/references/zenith-suite.md)。外部サービス接続・モデル自動起動・外部脚本の完全互換ではない。
 
+## ZENITH Connect（任意）
+
+```sh
+python3 $Z source-search anilist "竹取物語" --public
+python3 $Z recall scene.json --query "灯台" --vector --history turns.json
+python3 $Z mcp-search --base-url http://127.0.0.1:8080 --send
+python3 $Z model --base-url http://127.0.0.1:1234 --model local-model prompt.txt
+python3 $Z model-pair --base-url http://127.0.0.1:1234 --model local-model a.prompt b.prompt --send
+```
+
+公開検索は4つの固定公式エンドポイントに短い検索語だけを送る。通常はプレビュー。MCP・モデルはループバック限定で `--send` を指定した場合のみ通信し、サーバーが外部に転送しないことは利用者が確認する。MCPは2026-07-28版のstateless JSON応答と明示read-only宣言のあるツールのみ。実モデル比較は未測定。記憶は承認済みの事実枠を参照し、内容は既存正典の現在の値から解決する。疎ベクトルは文字bigramであり意味埋め込みではない。
+
 ## ZENITH Engine（キャラ索引）
 
 1.5.1: 作品・場面で声集計の範囲を統一し、検索の上位件数だけを保持。通信は既定のローカル接続に限定し、JavaのCIを追加。詳しくはCHANGELOGを参照。
