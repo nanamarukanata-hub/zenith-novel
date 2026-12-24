@@ -1,4 +1,4 @@
-# ZENITH Novel — NotebookLM Edition 1.6.0
+# ZENITH Novel — NotebookLM Edition 1.7.0
 
 MIT License · PROJECT OMEGA contributors · https://github.com/nanamarukanata-hub/zenith-novel
 
