@@ -28,6 +28,7 @@ metadata:
 | 原作シートや台帳をノート基盤（Obsidian 等）で管理する | `references/obsidian.md` | 原作シートと台帳の作法 `crossover.md`、想起の作法 `continuity.md` |
 | 日本語ラノベ・Web小説の文体調整 | `references/zenith-jp-rp.md` のJP節 | 上の小説に必要な資料 |
 | なりきり・キャラクターRP | `references/zenith-jp-rp.md` のRP節 | 原作照合・声・長期連載の関連資料 |
+| 長期RP・状態遷移・作品情報の取り込み・外部台本・比較 | `references/zenith-suite.md` の該当節 | `continuity.md`、`evaluation.md` |
 | 改稿・推敲 | `references/revision.md` | 弱い箇所に対応する資料 |
 | 講評・比較 | `references/rubric.md`、`references/evaluation.md` | `revision.md`、感情の分類と弧 `emotion.md` |
 
