@@ -81,7 +81,7 @@ python3 $Z threads threads.json                    # 伏線と約束の返し忘
 
 `python3 -m pip install .` を行うと、同じものを `zenith-novel` コマンドとして使える。
 
-## NotebookLM単体版（1.6.0）
+## NotebookLM単体版（1.7.0）
 
 [ZENITH-Novel-NotebookLM.md](notebooklm/ZENITH-Novel-NotebookLM.md) をソースに追加するだけで、Python・Javaなしの執筆手順を利用できる。作品資料は権利を持つもののみ別ソースとして追加し、対象時点に不要なものは選択しない。必要に応じ、ファイル内のカスタム指示をチャット設定へ貼る。機械検査・自動索引・自動SAVEは通常版の機能で、NotebookLMでは実行されない。創作回答が拒否される場合があり、実機の文章品質・速度・トークン消費は未測定。
 
