@@ -20,10 +20,12 @@ def parse(raw):
         if type(chapter) is not int or chapter < 0:
             raise ValueError("invalid current_chapter")
         return dict(result, format="webnovel-state", current_chapter=chapter)
-    if data.get("spec") == "chara_card_v2":
+    if data.get("spec") in ("chara_card_v2", "chara_card_v3"):
         card = data["data"]
         # No executable extensions, system prompts, example dialogue or post-history commands.
-        result.update(format="chara_card_v2", character={
+        if not isinstance(card, dict):
+            raise ValueError("invalid character data")
+        result.update(format=data["spec"], character={
             k: card[k][:3000] for k in ("name", "description", "personality", "scenario")
             if isinstance(card.get(k), str)})
         entries = (card.get("character_book") or {}).get("entries", [])
