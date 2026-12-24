@@ -87,6 +87,17 @@ python3 $Z threads threads.json                    # 伏線と約束の返し忘
 
 通常版は `plan scene.json --format prompt --compact` で、省サイズの行形式を任意選択できる。旧形式より大きくなる場合は旧形式へ戻す。事実・知識・出典・順序・制約を削らない。実トークンの削減を保証するものではない。
 
+## ZENITH Recall（日本語RP用）
+
+```sh
+python3 $Z recall scene.json --query "港 救難" --controlled sui --budget 16000
+python3 $Z ingest character.json
+```
+
+既存の正典・知識解決を使い、必須事実・場面制約を保ったうえで、関連語に一致する任意事実だけを予算内に選ぶ。通常の plan は変更しない。文字列一致のため意味検索ではなく、予算はUTF-8バイト数。未選択の情報は未確認として扱い、必要なら required を追加する。V2/V3のJSONカードは未承認候補としてのみ取り込み、拡張コード・システムプロンプトは実行しない。
+
+日本語小説・RPの作法は [ZENITH JP / RP](skills/zenith-novel/references/zenith-jp-rp.md)。NotebookLMでも手動版を利用できる。
+
 ## ZENITH Engine（キャラ索引）
 
 1.5.1: 作品・場面で声集計の範囲を統一し、検索の上位件数だけを保持。通信は既定のローカル接続に限定し、JavaのCIを追加。詳しくはCHANGELOGを参照。
