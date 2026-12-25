@@ -106,6 +106,49 @@ def threads(a):
     return dict(result, errors=[f for f in result["findings"] if f["severity"] == "error"])
 
 
+# --- 探す -------------------------------------------------------------------
+@command("recall", "設定を探す。言い回しが違っても引ける", opt("query"), opt("--limit", type=int, default=10),
+         opt("--who", help="この人物が知っていることだけ"), opt("--at", help="この位置の時点で"))
+def recall(a):
+    from .recall.index import of_work
+    from .store import fold, place
+    from .store.view import resolve
+    work = work_of(a)
+    require(a.who in (None, *work.people), f"人物 {a.who} がいない")
+    only = None
+    if a.at or a.who:
+        state = fold(work, a.at)
+        only = set(resolve(work, place(a.at) if a.at else (10**8, 0))[0])
+        if a.who:
+            only &= set(state.knows[a.who])
+    found = of_work(work, only).search(a.query, a.limit)
+    return dict(query=a.query, found=[dict(id=k, score=s, text=work.facts[k]["text"], secret="secret" in work.facts[k]) for k, s in found])
+
+
+@command("lines", "台詞集を探す。--voice で、その人物の実際の話し方を数える", opt("query", nargs="?", default=""), opt("--who", default=""),
+         opt("--title", default="", help="作品名"), opt("--scene", default=""), opt("--limit", type=int, default=20),
+         opt("--file", action="append", help="台詞集の JSONL。省くと作品の lines/"), opt("--voice", action="store_true"),
+         opt("--people", action="store_true", help="話者の一覧"), opt("--gather", action="store_true", help="確定稿から台詞集を作る"))
+def lines(a):
+    from .recall.lines import Lines, corpora, gather
+    if a.gather:
+        work = work_of(a)
+        found = gather(work)
+        path = work.root / "lines" / "accepted.jsonl"
+        path.parent.mkdir(exist_ok=True)
+        path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in found.rows), encoding="utf-8", newline="\n")
+        return dict(file=str(path), lines=len(found.rows))
+    store = Lines.read(*a.file) if a.file else corpora(work_of(a))
+    if a.people:
+        return dict(people=store.people())
+    if a.voice:
+        require(a.who, "--voice には --who が要る")
+        result = store.voice(a.who, a.title, a.scene, a.limit)
+        require(result, f"{a.who} の台詞が無い")
+        return result
+    return dict(found=store.search(a.query, a.who, a.title, a.scene, a.limit))
+
+
 @command("migrate", "1.x の scene・threads・chronicle・turns・script を作品フォルダへ移す", opt("files", nargs="+"), opt("--out", required=True))
 def migrate(a):
     from .store.migrate import convert
