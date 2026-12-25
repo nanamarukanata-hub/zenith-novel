@@ -47,9 +47,6 @@ def accept(work, key, file=None, by=None, force=None):
     body = body.rstrip("\n") + "\n"
     write_text(work.root / "accepted" / f"{key}.txt", body)
     delta = changes(card)
-    used = sorted({*card.get("use", []), *(n for b in card["beats"] for n in b.get("needs", []))})
-    if used:
-        delta.append({"use": used})
     row = work.journal.add("accept", key, at=card["at"], time=card.get("time"), branch=card.get("branch", work.branch),
                            changes=delta, draft=dict(file=f"accepted/{key}.txt", sha256=digest(body), chars=len(body.strip())),
                            title=card.get("title"), why=force, by=by,
@@ -112,6 +109,10 @@ def adopt(work, path, replace=False):
         raise ZenithError(f"採用すると正本が読めなくなるため、元へ戻した：{error}") from None
     fresh.journal.add("adopt", re.sub(r"[^A-Za-z0-9_.-]", "-", path.stem)[:64] or "proposal", ids=ids,
                       canon=fresh.canon_digest(), note=note)
+    # 設計役が、この提案を前提に書いた場面カードを、ここで計画へ移す。
+    held = work.root / "plan" / "proposals" / "held" / path.name
+    if held.is_file() and not (work.root / "plan" / path.name).exists():
+        shutil.move(str(held), str(work.root / "plan" / path.name))
     done = work.root / "plan" / "proposals" / "done"
     if path.resolve().is_relative_to((work.root / "plan" / "proposals").resolve()):
         done.mkdir(parents=True, exist_ok=True)

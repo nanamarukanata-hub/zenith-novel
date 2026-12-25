@@ -17,9 +17,23 @@ def groups():
     return out
 
 
+ROW = {"う": "わいうえおっ", "く": "かきくけこい", "す": "さしすせそ", "つ": "たちつてとっ", "ぬ": "なにぬねのん", "む": "まみむめもん",
+       "ぶ": "ばびぶべぼん", "ぐ": "がぎぐげごい", "る": "らりるれろっ"}
+
+
+def forms(word):
+    """動詞の活用形の頭。「直す」は直さ・直し…、「作り替える」は作り替え。"""
+    if len(word) < 2 or word[-1] not in ROW or not re.search(r"[一-龠々]|^[ぁ-ん]{3}", word):
+        return []
+    stem = word[:-1]
+    if word[-1] == "る" and re.search(r"[いきしちにひみりぎじびえけせてねへめれげぜでべ]$", stem) and len(stem) > 1:
+        return [stem]
+    return [stem + c for c in ROW[word[-1]]]
+
+
 class Lexicon:
     def __init__(self, words=()):
-        self.same, self.read = {}, {}
+        self.same, self.read, self.base = {}, {}, {}
         for head, read, rest in groups():
             self._group(head, read, rest)
         for row in words:
@@ -28,7 +42,10 @@ class Lexicon:
 
     def _group(self, head, read, rest):
         for word in (head, *rest):
-            self.same.setdefault(word, {}).update({w: (0.7 if word == head or w == head else 0.45) for w in (head, *rest) if w != word})
+            others = {w: (0.7 if word == head or w == head else 0.45) for w in (head, *rest) if w != word}
+            for shape in (word, *forms(word)):
+                self.base.setdefault(shape, set()).add(word)
+                self.same.setdefault(shape, {}).update(others if shape == word else {**others, word: 0.9})
         if read:
             self.read.setdefault(hira(norm(read)), []).append(head)
 
@@ -62,6 +79,10 @@ class Lexicon:
                 for word, weight in self.same.get(head, {}).items():
                     out[word] = max(out.get(word, 0), weight)
         return out
+
+    def words(self, text):
+        """文に出る見出し語を、活用を戻した形で返す。"""
+        return {w for part, *_ in self.find(text) for w in {part, *self.base.get(part, ())}}
 
     def key(self, word):
         """同じ群の語なら同じ札になる集合。"""

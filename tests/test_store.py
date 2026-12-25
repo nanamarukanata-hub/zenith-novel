@@ -147,7 +147,7 @@ class Books(Base):
             fold(self.work)
 
     def test_accept_updates_everything(self):
-        self.card(threads=[{"id": "watch", "act": "plant"}], reveal=[{"fact": "killer", "to": ["a", "reader"], "beat": "b1"}],
+        self.card(length=[10, 60], threads=[{"id": "watch", "act": "plant"}], reveal=[{"fact": "killer", "to": ["a", "reader"], "beat": "b1"}],
                   changes=[{"set": "a.place", "to": "倉庫", "was": "港"}])
         put(self.work, "s", "朝倉は鍵を渡した。")
         put(self.work, "s", "朝倉は鍵を渡した。時計は止まっていた。犯人は番場だった。")

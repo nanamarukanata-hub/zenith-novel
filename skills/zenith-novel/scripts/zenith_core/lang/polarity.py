@@ -42,9 +42,10 @@ def clause(text, end):
 
 def polarity(text, start, end):
     """text の start〜end にある語の動作。done／denied／tried／unreal。"""
-    tail = text[start:end][-2:] + clause(text, end)
+    after = clause(text, end)
+    tail, rest = text[start:end][-2:] + after, text[end + len(after):]
     calm = NOT_NEG.sub("〇", tail)
-    if TRIED.search(calm):
+    if TRIED.search(calm) or (re.search(r"かけて?、?$", calm) and re.match(r"やめ|止め|よし|思い直|思いとど|手を(?:止|引)", rest)):
         return "tried"
     # 「揚げるのをやめた」は打ち消し、「やめなかった」はその逆。
     if bool(NEG.search(calm)) != bool(GIVEN_UP.search(calm)):

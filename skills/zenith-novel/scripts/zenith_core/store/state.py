@@ -107,6 +107,11 @@ def fold(work, at=None, time=None, branch=None, extra=()):
         for c in row.get("changes", []):
             if "know" in c and "reader" in c["who"] and c["know"] in work.facts:
                 state.reader.setdefault(c["know"], dict(at=where, how=c.get("how", row["id"])))
+            elif "use" in c:
+                # 場面で使われた、秘密ではない事実は、読者もそこで知る。
+                for key in c["use"]:
+                    if "secret" not in work.facts.get(key, {"secret": 1}):
+                        state.reader.setdefault(key, dict(at=where, how=row["id"]))
             elif "thread" in c:
                 t = state.threads.get(c["thread"])
                 if t is None:

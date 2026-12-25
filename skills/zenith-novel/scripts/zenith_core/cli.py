@@ -106,6 +106,119 @@ def threads(a):
     return dict(result, errors=[f for f in result["findings"] if f["severity"] == "error"])
 
 
+# --- 工程 -------------------------------------------------------------------
+@command("next", "次の役と、その作業票", opt("--brief", action="store_true", help="作業票を出さず、次の一手だけ"))
+def next_(a):
+    from .direct import flow
+    work = work_of(a)
+    move = flow.step(work)
+    if a.brief or a.json:
+        return move if a.brief else dict(move, ticket=flow.ticket(work, move))
+    body = flow.ticket(work, move)
+    head = f"次は {move['role']}：{move['why']}\n終わったら：{move.get('save', '')}\n"
+    return head + (f"\n{body}" if body else pretty({k: v for k, v in move.items() if k not in ("role", "why", "save")}))
+
+
+@command("ticket", "役と場面を選んで、作業票を出す", opt("role", choices=["writer", "reviser", "verifier", "reader", "architect"]), opt("scene", nargs="?"))
+def ticket(a):
+    from .direct import flow, tickets
+    work = work_of(a)
+    if a.role == "architect":
+        return tickets.architect(work, "card" if work.people else "people")
+    require(a.scene, "場面のIDが要る")
+    return flow.make(work, a.role, a.scene)
+
+
+@command("put", "稿を足す。前の稿は消さない", opt("scene"), opt("file"))
+def put(a):
+    from .direct.extract import prose
+    from .store.commit import put as run
+    work = work_of(a)
+    path = run(work, a.scene, prose(read_text(a.file)))
+    return dict(check(argparse.Namespace(work=a.work, scene=a.scene, file=None, all=False, json=a.json)), draft=path.name)
+
+
+@command("check", "稿を検査する。ファイルだけを渡せば、作品が無くても文体と表記を見る", opt("scene", nargs="?"), opt("--file"),
+         opt("--all", action="store_true", help="参考の指摘も出す"))
+def check(a):
+    from .check import style
+    from .lang import Page
+    if a.file and not a.scene:
+        page = Page(read_text(a.file))
+        found = [dict(f, line=page.line(f["at"])) for f in style.check(page)]
+        result = dict(file=a.file, chars=len(page.body.strip()))
+    else:
+        from .check import inspect
+        from .store.commit import drafts
+        require(a.scene, "場面のIDか --file が要る")
+        work = work_of(a)
+        past = drafts(work, a.scene)
+        require(a.file or past, f"{a.scene} の稿が無い")
+        body = read_text(a.file or past[-1])
+        report = inspect(work, work.card(a.scene), body)
+        found, result = report["findings"], dict(scene=a.scene, draft=str(a.file or past[-1].name), chars=report["chars"])
+    keep = [f for f in found if a.all or f["severity"] != "note"]
+    show = lambda f: dict(line=f["line"], rule=f["rule"], what=f["title"], quote=f["quote"], detail=f["detail"], fix=f["fix"])  # noqa: E731
+    return dict(result, errors=[show(f) for f in keep if f["severity"] == "error"], warnings=[show(f) for f in keep if f["severity"] != "error"])
+
+
+@command("verify", "確かめる役の答えを、正本と突き合わせる", opt("scene"), opt("file"))
+def verify(a):
+    from .check import claims
+    from .direct.flow import answers
+    from .store.commit import drafts
+    work = work_of(a)
+    past = drafts(work, a.scene)
+    require(past, f"{a.scene} の稿が無い")
+    result = claims.file(work, work.card(a.scene), read_text(past[-1]), answers(a.file))
+    line = lambda f: dict(rule=f["rule"], what=f["title"], quote=f["quote"], detail=f["detail"], fix=f["fix"])  # noqa: E731
+    return dict(scene=a.scene, status=result["status"], errors=[line(f) for f in result["findings"] if f["severity"] == "error"],
+                warnings=[line(f) for f in result["findings"] if f["severity"] != "error"])
+
+
+@command("patch", "段落の直しを当てる。悪くなる直しは捨てる", opt("scene"), opt("file"), opt("--allow", action="append", default=[], help="新しく出てよい語"))
+def patch(a):
+    from .direct.flow import answers, patch as run
+    return run(work_of(a), a.scene, answers(a.file), a.allow)
+
+
+@command("read", "初読の感想を残し、真相を言い当てられていないかを見る", opt("scene"), opt("file"))
+def read(a):
+    from .direct.flow import answers, impressions
+    return impressions(work_of(a), a.scene, answers(a.file))
+
+
+@command("gap", "情報差の地図。誰が何を知らないかと、動かない場面")
+def gap(a):
+    from .check.gap import chart, table
+    work = work_of(a)
+    result = chart(work)
+    return result if a.json else table(work, result)
+
+
+@command("tidy", "表記だけを、機械で確実に直せるところまで直す", opt("file"), opt("--write", action="store_true", help="ファイルへ書き戻す"))
+def tidy(a):
+    from .base import write_text
+    from .check.style import tidy as run
+    body = run(read_text(a.file))
+    if a.write:
+        write_text(a.file, body)
+        return dict(file=a.file, written=True)
+    return body
+
+
+@command("run", "自走。次の役を順に呼ぶ。確定はしない", opt("--max-calls", type=int, required=True, help="モデルを呼ぶ回数の上限"),
+         opt("--via", choices=["claude", "local", "command"], default="claude"), opt("--model"), opt("--effort"), opt("--url", help="--via local の宛先"),
+         opt("--command", help="--via command で動かすコマンド"), opt("--ahead", type=int, default=0, help="確定を待たずに、先の場面をいくつ書くか"),
+         opt("--plan", action="store_true", help="場面カードも作らせる"), opt("--roles", help="役ごとの model・effort を書いた JSON"))
+def run_(a):
+    from .connect.run import run
+    from .store import find
+    options = {k: v for k, v in (("model", a.model), ("effort", a.effort), ("url", a.url), ("line", a.command)) if v}
+    return run(find(a.work or "."), a.max_calls, a.via, a.ahead, load(a.roles) if a.roles else None, a.plan,
+               log=lambda m: print(m, file=sys.stderr), **options)
+
+
 # --- 探す -------------------------------------------------------------------
 @command("recall", "設定を探す。言い回しが違っても引ける", opt("query"), opt("--limit", type=int, default=10),
          opt("--who", help="この人物が知っていることだけ"), opt("--at", help="この位置の時点で"))

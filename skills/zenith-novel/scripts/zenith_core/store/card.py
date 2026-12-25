@@ -59,4 +59,6 @@ def changes(card):
             out += [{"stock": item, "by": sign * n} for item, n in beat.get(op, {}).items()]
     out += [{"know": r["fact"], "who": list(r["to"]), **({"how": r["how"]} if "how" in r else {})} for r in card.get("reveal", [])]
     out += [{"thread": t["id"], "act": t["act"]} for t in card.get("threads", [])]
+    used = sorted({*card.get("use", []), *(n for b in card["beats"] for n in b.get("needs", []))})
+    out += [{"use": used}] if used else []
     return out + [dict(c) for c in card.get("changes", [])]

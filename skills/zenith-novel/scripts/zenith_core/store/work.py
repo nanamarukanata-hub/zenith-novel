@@ -114,7 +114,7 @@ class Work:
         self._facts()
         self._threads()
         for key, row in self.stock.items():
-            shape(row, "name count", "aka holder", f"stock.{key}")
+            shape(row, "name count", "aka holder unit", f"stock.{key}")
             whole(row["count"], f"stock.{key}.count")
         for key, row in self.sources.items():
             shape(row, "kind origin locator", "license url note", f"sources.{key}")

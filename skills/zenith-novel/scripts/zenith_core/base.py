@@ -108,6 +108,23 @@ def write_text(path, value):
         raise
 
 
+def skill_root():
+    """同梱の資料がある場所。スキルのフォルダでも、pip で入れた後でも見つける。"""
+    here = Path(__file__).resolve().parent
+    for folder in (here.parents[1], here / "skill"):
+        if (folder / "references").is_dir():
+            return folder
+    raise ZenithError("references/ が見つからない。スキルのフォルダごと置き直す")
+
+
+def section(name, title):
+    """references/<name>.md の「## title」の中身。"""
+    raw = read_text(skill_root() / "references" / f"{name}.md")
+    m = re.search(rf"^## {re.escape(title)}\n(.*?)(?=^## |\Z)", raw, re.M | re.S)
+    require(m, f"{name}.md に「{title}」の節が無い")
+    return m[1].strip()
+
+
 def rows(value):
     """差分が読めるよう、入れ物は開き、中の1件は1行に収める。"""
     def line(v):
