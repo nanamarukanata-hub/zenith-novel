@@ -11,6 +11,10 @@ ORDER = {"error": 0, "warn": 1, "note": 2}
 
 def inspect(work, card, body, styled=True):
     """1場面の稿を調べる。結果は、強い順・出る順。"""
+    if work.config["form"] == "game":
+        from ..script.check import inspect as script
+        found, chars = script(work, card, body)
+        return _report(card, found, chars, View(work, card).problems)
     page, view = Page(body), View(work, card)
     lexicon = Lexicon(work.words)
     voices = attribute(page, work, view.cast)
@@ -21,9 +25,12 @@ def inspect(work, card, body, styled=True):
         found += [*style.check(page), *style.house(page, work.rules)]
     for f in found:
         f["line"] = page.line(f["at"]) if f["at"] is not None else None
+    return _report(card, found, len(body.strip()), view.problems)
+
+
+def _report(card, found, chars, plan):
     found.sort(key=lambda f: (ORDER[f["severity"]], f["at"] if f["at"] is not None else -1, f["rule"]))
-    return dict(scene=card["id"], chars=len(body.strip()), findings=found, plan=view.problems,
-                counts={s: sum(f["severity"] == s for f in found) for s in ORDER})
+    return dict(scene=card["id"], chars=chars, findings=found, plan=plan, counts={s: sum(f["severity"] == s for f in found) for s in ORDER})
 
 
 def standing(work, card, body):

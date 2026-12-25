@@ -160,10 +160,10 @@ def ticket(a):
 
 @command("put", "稿を足す。前の稿は消さない", opt("scene"), opt("file"))
 def put(a):
-    from .direct.extract import prose
+    from .direct.extract import prose, script
     from .store.commit import put as run
     work = work_of(a)
-    path = run(work, a.scene, prose(read_text(a.file)))
+    path = run(work, a.scene, (script if work.config["form"] == "game" else prose)(read_text(a.file)))
     return dict(check(argparse.Namespace(work=a.work, scene=a.scene, file=None, all=False, json=a.json)), draft=path.name)
 
 

@@ -83,18 +83,27 @@ def background(work, view, card, room):
     return out
 
 
+def exits(work, card):
+    """台本の場面の出口。カードに無ければ、次の場面。"""
+    after = [c["id"] for c in work.cards.values() if place(c["at"]) > place(card["at"]) and c.get("branch", work.branch) == card.get("branch", work.branch)]
+    return card.get("exits") or after[:1] or ["END 結末の名"]
+
+
 def writer(work, card, extra=None, room=600):
     extra = planned(work, card["at"]) if extra is None else extra
     view = View(work, card, extra)
     require(not view.problems, "カードに食い違いがある：" + "／".join(f"{p['at']} {p['detail']}" for p in view.problems))
     config, facts = work.config, work.facts
+    game = config["form"] == "game"
     low, high = card.get("length", config.get("length", [1500, 3000]))
     person_name = {"first": "一人称", "third": "三人称", "second": "二人称", "free": "自由"}[card.get("person", config.get("person", "third"))]
     named = list(dict.fromkeys([*card.get("use", []), *(n for b in card["beats"] for n in b.get("needs", []))]))
     out = [f"# 執筆：『{work.config['title']}』{tag(card['at'])}", "",
            "あなたは、この場面だけを書く小説家です。" if config["form"] == "novel" else "あなたは、この場面だけを書くシナリオ作家です。",
-           f"出力は本文だけ。見出し、前置き、作者の説明、記号の飾りを付けない。{FENCE}",
-           "\n## 書き方", section("craft", "核"), "", section("craft", "小説" if config["form"] == "novel" else "ゲーム")]
+           (f"出力は、下の記法の台本だけ。前置き、作者の説明、囲みの記号を付けない。{FENCE}" if game else f"出力は本文だけ。見出し、前置き、作者の説明、記号の飾りを付けない。{FENCE}"),
+           "\n## 書き方", section("craft", "核"), "", section("craft", "ゲーム" if game else "小説")]
+    if game:
+        out += ["\n## 記法", section("scenario-format", "記法")]
     out += lines("この作品の決まり", [f"{person_name}。{config.get('style', '')}", *(r["say"] for r in work.rules if r.get("status", "on") == "on"),
                                     f"使わない：{'、'.join(card['avoid'])}" if card.get("avoid") else None])
     out += ["\n## 人物", *(x for who in dict.fromkeys([view.pov, *view.cast]) for x in person(work, view, who))]
@@ -114,7 +123,7 @@ def writer(work, card, extra=None, room=600):
     out.append("- 起きること。この順に、すべて実際に行わせる。〔〕の語は本文に残す")
     for n, b in enumerate(card["beats"], 1):
         used = "、".join(f"{work.stock[k]['name']}を{v}使う" for k, v in b.get("spend", {}).items())
-        out.append(f"  {n}. {work.name(b['who'])}：{b['do']}" + (f"〔{b['mark']}〕" if b.get("mark") else "") + (f"（{used}）" if used else ""))
+        out.append(f"  {n}. {work.name(b['who'])}：{b['do']}" + (f"〔{b['mark']}〕" if b.get("mark") else "") + (f"（{used}）" if used else "") + ("（任意）" if b.get("optional") else ""))
     for r in card.get("reveal", []):
         to = "・".join("読者" if w == "reader" else work.name(w) for w in r["to"])
         out.append(f"- ここで明かす（{to}に）：{facts[r['fact']]['text']}" + (f"　明かし方：{r['how']}" if r.get("how") else ""))
@@ -122,7 +131,11 @@ def writer(work, card, extra=None, room=600):
     left = "、".join(f"{work.stock[k]['name']} {view.stock_before[k]}→{v}" for k, v in view.stock_after.items() if v != view.stock_before[k])
     out += [f"- 残りの数：{left}"] if left else []
     out.append(f"- 終点：{card['stop']}" + (f"〔{card['stop_mark']}〕" if card.get("stop_mark") else "") + "　ここで終える。後を書かない")
-    out.append(f"- 分量：{low}〜{high}字")
+    out.append(f"- 分量：{low}〜{high}字" + ("。画面に出る文と選択肢の合計" if game else ""))
+    if game:
+        ways = "、".join(f"`=> {x}`" if x.startswith("END") else f"`-> {x}`" for x in exits(work, card))
+        out += [f"- 最初の節は `== {card['id']}`。節を増やす時の ID は `{card['id']}_…`", f"- この場面の出口：{ways}", f"- 1枠は{config.get('box', 60)}字まで"]
+        out += ["- 選択肢を分けても、起きることは、どの道でも行わせる（「任意」と書いた行動を除く）"]
     return "\n".join(out) + "\n"
 
 
@@ -197,6 +210,8 @@ def reviser(work, card, body, findings):
     out = [f"# 推敲：『{work.config['title']}』{tag(card['at'])}", "",
            f"あなたは、この場面の直しだけを受け持つ書き手です。指定の段落だけを直し、ほかの段落と、直す必要のない文には触れません。{FENCE}",
            "", "- 直すために、新しい名前、数、過去、設定を足さない。", "- 前後の段落と、口調と時制をそろえる。", "- 台詞の段落は、台詞の段落のまま直す。"]
+    if work.config["form"] == "game":
+        out += ["- 1行が1つの段落。記法を変えず、行の終わりの # で始まる番号も残す。", "", "## 記法", section("scenario-format", "記法")]
     out += lines("直す所", [f"{line}行目：" + "　／　".join(whys) for line, whys in sorted(by_line.items())] + [f"場面全体：{w}　（必要な段落を選んで直す）" for w in loose])
     out += lines("伏せたまま、見え方だけにする", covers)
     out += lines("起きること", [f"{work.name(b['who'])}：{b['do']}" + (f"〔{b['mark']}〕" if b.get("mark") else "") for b in card["beats"]])

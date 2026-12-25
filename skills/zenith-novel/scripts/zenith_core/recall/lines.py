@@ -82,11 +82,14 @@ def gather(work):
     """確定稿から、話者が確かな台詞だけを集める。"""
     from ..lang.speakers import attribute
     from ..lang.text import Page
+    from ..script.check import flat, speakers
+    from ..script.zs import parse
     out = []
     for key, card in work.cards.items():
         path = work.root / "accepted" / f"{key}.txt"
         if path.is_file():
-            for v in attribute(Page(read_text(path)), work, card["cast"]):
+            voices = flat(parse(read_text(path), key), speakers(work))[2] if work.config["form"] == "game" else attribute(Page(read_text(path)), work, card["cast"])
+            for v in voices:
                 if v.sure:
                     out.append(dict(characterId=v.who, character=work.people[v.who]["name"], work=work.config["title"],
                                     scene=card.get("title") or card.get("place") or key, source=key, text=v.piece.text))

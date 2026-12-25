@@ -6,7 +6,7 @@ from .timeline import place, moment, span
 def read_card(work, card, name):
     at = f"plan/{name}"
     shape(card, "id at pov cast goal stop beats",
-          "time branch place person turn stop_mark use reveal threads avoid length changes note title", at)
+          "time branch place person turn stop_mark use reveal threads avoid length changes note title exits", at)
     ident(card["id"], at + "：id")
     place(card["at"], at + "：at")
     moment(card.get("time"), at + "：time")
@@ -22,7 +22,7 @@ def read_card(work, card, name):
     done = set()
     require(isinstance(card["beats"], list) and card["beats"], f"{at}：beats が空")
     for beat in card["beats"]:
-        shape(beat, "id who do", "mark needs after spend gain", at + "：beats")
+        shape(beat, "id who do", "mark needs after spend gain optional", at + "：beats")
         key = ident(beat["id"], at + "：beats")
         require(key not in done, f"{at}：beats.{key} が2つある")
         require(beat["who"] in cast, f"{at}：beats.{key} の who が cast にいない")
@@ -45,6 +45,7 @@ def read_card(work, card, name):
         require(row["id"] in work.threads, f"{at}：threads の {row['id']} が伏線表に無い")
         require(row["act"] in ("plant", "touch", "pay", "drop"), f"{at}：threads.act は plant・touch・pay・drop")
     strings(card.get("avoid", []), at + "：avoid")
+    strings(card.get("exits", []), at + "：exits")
     for row in card.get("changes", []):
         shape(row, "set to", "was why", at + "：changes")
         text(row["set"], at + "：changes.set")

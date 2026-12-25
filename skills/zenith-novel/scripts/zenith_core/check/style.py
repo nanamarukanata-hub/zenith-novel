@@ -152,7 +152,7 @@ NOTATION = [("period_in_quote", re.compile(r"。(?=[」』])"), ""), ("space_aft
 WIDE = str.maketrans({",": "、", ".": "。", "!": "！", "?": "？"})
 
 
-def notation(page):
+def notation(page, prose=True):
     body, found = page.body, []
     if not KANA.search(body):
         return found
@@ -163,7 +163,7 @@ def notation(page):
         found.append(make("unclosed", at, quote(body, at, 20)))
     plain = [(a, body[a] == "　") for a, b in page.paras if body[a:b].lstrip("　 ")[0] not in "「『（#＊*◆◇■□―…—|<" and b - a > 8]
     marked = sum(flag for _, flag in plain)
-    if len(plain) >= 3 and 0 < marked < len(plain):
+    if prose and len(plain) >= 3 and 0 < marked < len(plain):
         odd = next(a for a, flag in plain if flag != (marked * 2 >= len(plain)))
         found.append(make("indent", odd, quote(body, odd, 20)))
     return found
