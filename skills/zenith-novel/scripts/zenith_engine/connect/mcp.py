@@ -96,7 +96,7 @@ class Server:
             return dict(jsonrpc="2.0", id=message["id"], error=dict(code=error.code, message=str(error), **({"data": error.data} if error.data else {})))
 
     def answer(self, method, params):
-        info = dict(name="zenith-novel", version=__version__)
+        info = dict(name="zenith-engine", version=__version__)
         if method == "server/discover":
             return dict(supportedVersions=[MODERN, *LEGACY], capabilities=dict(tools={}), instructions=GUIDE, _meta={META + "serverInfo": info})
         if method == "initialize":

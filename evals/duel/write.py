@@ -7,8 +7,8 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "skills/zenith-novel/scripts"))
-from zenith_core.connect.models import claude  # noqa: E402
-from zenith_core.direct.extract import prose  # noqa: E402
+from zenith_engine.connect.models import claude  # noqa: E402
+from zenith_engine.direct.extract import prose  # noqa: E402
 
 MODEL, EFFORT = "opus", "high"
 

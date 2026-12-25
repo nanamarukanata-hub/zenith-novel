@@ -11,9 +11,9 @@ import sys
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / "skills/zenith-novel/scripts"))
-from zenith_core.connect.models import claude  # noqa: E402
-from zenith_core.judge import duel  # noqa: E402
-from zenith_core.store import Work  # noqa: E402
+from zenith_engine.connect.models import claude  # noqa: E402
+from zenith_engine.judge import duel  # noqa: E402
+from zenith_engine.store import Work  # noqa: E402
 
 MODEL, EFFORT = "opus", "medium"
 

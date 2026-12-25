@@ -8,8 +8,8 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills/zenith-novel/scripts"))
-from zenith_core.store import View, Work  # noqa: E402
-from zenith_core.check.gap import planned  # noqa: E402
+from zenith_engine.store import View, Work  # noqa: E402
+from zenith_engine.check.gap import planned  # noqa: E402
 
 PERSON = {"first": "一人称", "third": "三人称"}
 

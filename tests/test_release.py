@@ -16,7 +16,7 @@ SKILL = ROOT / "skills/zenith-novel"
 sys.path.insert(0, str(SKILL / "scripts"))
 from zenith_novel import __version__, binding, hosts, prompt, prose, review, scene, script, threads  # noqa: E402
 
-EXAMPLE = ROOT / "examples/four-minutes"
+EXAMPLE = ROOT / "tests/data/v1-four-minutes"
 
 
 def rules(text):

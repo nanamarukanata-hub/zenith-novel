@@ -24,7 +24,7 @@ metadata:
 ## 1　その場で書く
 
 1. 依頼から決まることを拾う：人称と視点、分量、終点、出す人物、禁止、出力の形。足りない所は自分で決めて進める。答えで話が別物になる点だけ、1回にまとめて尋ねる。
-2. `references/craft.md` の「場面の核」と、小説なら「小説」、台本なら「ゲーム」の節を読んで書く。下の表から、要る資料を1つか2つだけ足す。
+2. `scripts/zenith_engine/guide/craft.md` の「場面の核」と、小説なら「小説」、台本なら「ゲーム」の節を読んで書く。下の表から、要る資料を1つか2つだけ足す。
 3. 書いたら `zenith check --file 稿.txt`。`errors` は直す。`warnings` は前後を読んで決め、警告を消すために文章を平らにしない。
 4. 頼まれたものだけを出す。設計メモ、点検結果、自己評価は、求められた時に出す。
 
@@ -32,7 +32,7 @@ metadata:
 |---|---|
 | 視点と語り、会話、3人以上、感情の流れ | `references/narration.md`、`references/dialogue.md`、`references/ensemble.md`、`references/emotion.md` |
 | 謎解き、恋愛、怪異、異能、喜劇、お仕事、戦闘 | `references/genre.md` の該当する節、`references/combat.md` |
-| ゲーム台本、選択肢、ボイス、アイテム文 | `references/scenario-craft.md`、`references/scenario-format.md` |
+| ゲーム台本、選択肢、ボイス、アイテム文 | `references/scenario-craft.md`、`scripts/zenith_engine/guide/scenario-format.md` |
 | 二次創作、クロスオーバー、原作の声 | `references/crossover.md`、`references/continuity.md` |
 | 改稿、講評 | `references/revision.md`、`references/rubric.md` |
 | なりきり、RP | `references/zenith-jp-rp.md` |
@@ -58,7 +58,7 @@ zenith adopt 提案    正本へ加える                ← 作者の承認が�
 3. `role=author` は作者の番。稿と「読み直す所」「正本に加える候補」を見せて、確定してよいかを尋ねる。**承認の言葉をもらうまで、`accept`・`adopt`・`retcon`・`revoke` を打たない。**
 4. 本文で新しく決まった事実は、`zenith keep 場面 番号…` で提案にし、作者が選んで `adopt` する。
 
-**設計から始める時**：`references/planning.md` に沿って、人物・事実・伏線を `plan/proposals/first.json`、場面カードを `plan/c01s1.json` に書く。書く前に `zenith gap` で、読者と人物の知識の差が動かない場面を見つけて直す。
+**設計から始める時**：`scripts/zenith_engine/guide/planning.md` に沿って、人物・事実・伏線を `plan/proposals/first.json`、場面カードを `plan/c01s1.json` に書く。書く前に `zenith gap` で、読者と人物の知識の差が動かない場面を見つけて直す。
 
 **よく使うもの**
 
@@ -71,7 +71,7 @@ zenith adopt 提案    正本へ加える                ← 作者の承認が�
 | 続けて何場面も書かせる | `zenith run --max-calls 6 --ahead 1`（確定はしない。回数の上限は必須） |
 | 台詞集から、その人物の実際の話し方を数える | `zenith lines --who 名前 --voice` |
 | ゲーム台本の全部の道を調べる。遊んで確かめる | `zenith script check`、`zenith script out --as play` |
-| 収録表、翻訳、Yarn・ink への書き出しと、他形式からの取り込み | `references/scenario-format.md` の「書き出しと取り込み」 |
+| 収録表、翻訳、Yarn・ink への書き出しと、他形式からの取り込み | `scripts/zenith_engine/guide/scenario-format.md` の「書き出しと取り込み」 |
 | 2つの稿を、書き手を伏せて比べる。人の読者に選んでもらう | `zenith duel lay 甲 乙 --scene 場面`、`zenith duel ballot 甲 乙`（用紙だけを渡し、鍵は渡さない） |
 | 1.x の scene.json などを移す | `zenith migrate scene.json threads.json --out 作品/` |
 
