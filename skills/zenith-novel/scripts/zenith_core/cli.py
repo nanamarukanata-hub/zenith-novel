@@ -2,10 +2,11 @@
 import argparse
 import json
 from pathlib import Path
+import re
 import sys
 
 from . import __version__
-from .base import ZenithError, load, parse_json, read_text, require
+from .base import ZenithError, load, parse_json, read_text, require, write_text
 from .show import pretty
 
 COMMANDS = {}
@@ -227,7 +228,6 @@ def gap(a):
 
 @command("tidy", "表記だけを、機械で確実に直せるところまで直す", opt("file"), opt("--write", action="store_true", help="ファイルへ書き戻す"))
 def tidy(a):
-    from .base import write_text
     from .check.style import tidy as run
     body = run(read_text(a.file))
     if a.write:
@@ -331,6 +331,47 @@ def script(a):
     if a.do == "read":
         return run.bring(work, a.files, a.out)
     return {"check": run.check, "ids": run.ids, "lang": run.translate}[a.do](work, a.files)
+
+
+@command("publish", "確定稿を1冊にする：epub 縦書きの EPUB 3、text 組版や校正へ渡す通し原稿",
+         opt("form", choices=["epub", "text"]), opt("--out", help="省くと out/題.epub"), opt("--cover", help="表紙の画像"), opt("--yoko", action="store_true", help="横書きにする"), opt("--branch"))
+def publish(a):
+    from . import publish as shelf
+    from .store import rights
+    work = work_of(a)
+    cover = Path(a.cover) if a.cover else None
+    require(cover is None or cover.is_file(), f"{cover}：表紙が無い")
+    chapters, waiting = shelf.build(work, a.branch)
+    gaps = rights.missing(work, [cover] if cover else [])
+    if gaps and work.config.get("commercial"):
+        return dict(errors=gaps, note="商用の作品。許諾の記録がそろうまで書き出さない")
+    name = re.sub(r'[\\/:*?"<>|\s]+', "_", work.config["title"])
+    out = Path(a.out) if a.out else work.root / "out" / f"{name}.{'epub' if a.form == 'epub' else 'txt'}"
+    if a.form == "epub":
+        shelf.epub(work, chapters, out, cover, not a.yoko)
+    else:
+        write_text(out, shelf.plain(work, chapters))
+    done = dict(file=str(out), 章=len(chapters), 字数=sum(len(body.strip()) for c in chapters for _, body in c.scenes))
+    if waiting:
+        done["まだ確定していないので入れていない場面"] = waiting
+    if gaps:
+        done["許諾の記録が無い素材"] = [g["name"] for g in gaps]
+    if not work.config.get("author"):
+        done["注意"] = "zenith.json に author が無いので、著者名が入っていない"
+    return done
+
+
+@command("rights", "誰が何を書いたかと、素材の許諾の記録。add で素材を1件足す", opt("do", nargs="?", choices=["show", "add"], default="show"),
+         opt("--name"), opt("--kind", choices=["material", "design", "translation"], default="material"), opt("--license"), opt("--holder"), opt("--proof", help="契約書や利用規約の場所"),
+         opt("--by", choices=["ai", "human", "both"]), opt("--tool"), opt("--note"))
+def rights_(a):
+    from .store import rights
+    work = work_of(a)
+    if a.do == "add":
+        require(a.name, "--name に、素材の名前か、正本の出典ID・画像のファイル名を書く")
+        row = {k: getattr(a, k) for k in ("kind", "name", "license", "holder", "proof", "by", "tool", "note") if getattr(a, k)}
+        return dict(added=rights.add(work, row), 足りない許諾=rights.missing(work))
+    return dict(rights.summary(work), 足りない許諾=rights.missing(work))
 
 
 @command("migrate", "1.x の scene・threads・chronicle・turns・script を作品フォルダへ移す", opt("files", nargs="+"), opt("--out", required=True))

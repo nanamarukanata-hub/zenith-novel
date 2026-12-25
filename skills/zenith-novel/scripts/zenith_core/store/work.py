@@ -37,7 +37,7 @@ def create(path, title, form="novel", **config):
 
 def check_config(doc):
     shape(doc, "schema title form", "person style length branch branches clocks strict commercial derivative language "
-          "start_after author reader box rules", "zenith.json")
+          "start_after author publisher identifier chapters reader box rules", "zenith.json")
     require(doc["schema"] == 2, "zenith.json：schema は 2。1.x のファイルは `zenith migrate` で変換する")
     text(doc["title"], "title")
     require(doc["form"] in FORMS, "zenith.json：form は novel か game")
@@ -57,6 +57,11 @@ def check_config(doc):
             seen.add(now)
             now = branches[now]["from"]
     require(doc.get("branch", BRANCH) in {BRANCH, *branches}, "zenith.json：branch が branches に無い")
+    chapters = doc.get("chapters", {})
+    require(isinstance(chapters, dict) and all(k.isdigit() and isinstance(v, str) for k, v in chapters.items()), 'zenith.json：chapters は {"1": "章の題"} の形')
+    for key in ("author", "publisher", "identifier", "language"):
+        if key in doc:
+            text(doc[key], f"zenith.json：{key}")
     for name, limit in doc.get("clocks", {}).items():
         ident(name, "clocks")
         whole(limit, f"clocks.{name}")

@@ -6,6 +6,7 @@ from ..check import claims, inspect
 from ..check.gap import planned
 from ..check.patch import replace
 from ..store.commit import drafts, drifted, put, tampered
+from ..store.rights import missing
 from ..store.threads import audit
 from ..store.timeline import tag
 from ..store.view import View
@@ -179,6 +180,10 @@ def overview(work):
     silent = [k for k, f in work.facts.items() if "secret" in f and re.search("[一-龠々]", "".join(f["secret"].get("words", []))) and not f["secret"].get("read")]
     if silent:
         alarms.append(f"伏せる語に読み（read）が無く、かな書きの漏れを見つけられない：{'・'.join(silent[:8])}")
+    if work.config.get("commercial"):
+        lacking = [r["name"] for r in missing(work)]
+        if lacking:
+            alarms.append(f"商用の作品で、許諾の記録が無い素材がある：{'・'.join(lacking[:8])}（`zenith rights`）")
     out = dict(作品=work.config["title"], 分岐=work.branch, 人物=len(work.people), 事実=len(work.facts), 確定=f"{len(done)}/{len(work.cards)}場面",
                字数=sum(r["draft"]["chars"] for r in done.values()))
     if alarms:

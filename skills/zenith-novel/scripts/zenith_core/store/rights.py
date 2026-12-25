@@ -60,3 +60,37 @@ def record(work, scene, final, by, source=None):
     if by == "both" and source is None:
         ai = None
     return add(work, dict(kind="text", scene=scene, sha256=digest(final)[:16], chars=len(final.strip()), by=by, ai_share=ai))
+
+
+def missing(work, assets=()):
+    """許諾の記録が足りない素材。商用の作品は、これが空になるまで外へ出さない。"""
+    held = [r for r in entries(work) if r["kind"] != "text"]
+    cleared = {name for r in held if r.get("license") and (r.get("proof") or r.get("by") == "human") for name in (r.get("name"), r.get("asset"), r.get("origin")) if name}
+    out = []
+
+    def lack(name, what):
+        if name not in cleared:
+            out.append(dict(name=name, what=what, fix=f"zenith rights add --name {name} --license 許諾の種類 --holder 権利者 --proof 契約書や利用規約の場所"))
+    if work.config.get("derivative"):
+        lack("原作", "二次創作の作品。原作の権利者の許諾が要る")
+    for key, row in work.sources.items():
+        if row["kind"] != "approved" and not row.get("license"):
+            lack(key, f"出典「{row['origin']}」に license の記録が無い")
+    for r in held:
+        name = r.get("name") or r.get("asset") or r.get("origin") or r["kind"]
+        if not r.get("license") or not (r.get("proof") or r.get("by") == "human"):
+            lack(name, "許諾の種類か、証拠の場所が書かれていない")
+    for path in assets:
+        lack(path.name, "表紙などの画像に、作った人と許諾の記録が無い")
+    return [r for n, r in enumerate(out) if r["name"] not in {x["name"] for x in out[:n]}]
+
+
+def summary(work):
+    """確定稿について、誰がどれだけ書いたか。最後の確定だけを数える。"""
+    last = {r["scene"]: r for r in entries(work) if r["kind"] == "text"}
+    live = {r["id"] for r in work.journal.live(work.lineage()) if r["op"] == "accept"}
+    rows = [r for k, r in last.items() if k in live]
+    chars = sum(r["chars"] for r in rows)
+    known = [r for r in rows if r.get("ai_share") is not None]
+    return dict(場面=len(rows), 字数=chars, AIの文がそのまま残る割合=round(sum(r["chars"] * r["ai_share"] for r in known) / (sum(r["chars"] for r in known) or 1), 3) if known else None,
+                割合が分からない場面=[r["scene"] for r in rows if r.get("ai_share") is None], 素材=[r for r in entries(work) if r["kind"] != "text"])
