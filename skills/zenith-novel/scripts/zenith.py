@@ -5,14 +5,14 @@ from pathlib import Path
 import sys
 
 if sys.version_info < (3, 10):
-    raise SystemExit("zenith-novel: Python 3.10 or newer is required")
+    raise SystemExit("zenith: Python 3.10 or newer is required")
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 for stream in (sys.stdout, sys.stderr):
     if hasattr(stream, "reconfigure"):
         stream.reconfigure(encoding="utf-8")
 
-from zenith_novel.cli import main  # noqa: E402
+from zenith_core.cli import main  # noqa: E402
 
 if __name__ == "__main__":
     try:

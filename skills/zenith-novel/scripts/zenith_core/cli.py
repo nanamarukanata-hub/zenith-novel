@@ -1,0 +1,154 @@
+"""ZENITH 2 のコマンド。作品フォルダの中で実行する（別の場所からは --work）。"""
+import argparse
+import json
+from pathlib import Path
+import sys
+
+from . import __version__
+from .base import ZenithError, load, parse_json, read_text, require
+from .show import pretty
+
+COMMANDS = {}
+
+
+def command(name, help_, *options):
+    """コマンドを1つ登録する。options は add_argument へそのまま渡す。"""
+    def register(run):
+        COMMANDS[name] = (help_, options, run)
+        return run
+    return register
+
+
+def opt(*names, **kw):
+    return names, kw
+
+
+def work_of(a):
+    from .store import Work, find
+    return Work(find(a.work or "."))
+
+
+# --- 作品 -------------------------------------------------------------------
+@command("new", "作品フォルダを作る", opt("folder"), opt("--title", required=True), opt("--form", choices=["novel", "game"], default="novel"),
+         opt("--person", choices=["first", "third", "second", "free"]), opt("--style"), opt("--length", type=int, nargs=2, metavar=("下限", "上限")),
+         opt("--commercial", action="store_true", help="商用。許諾の記録が無い素材を、出稿の前に止める"),
+         opt("--derivative", action="store_true", help="二次創作"))
+def new(a):
+    from .store import create
+    root = create(a.folder, a.title, a.form, person=a.person, style=a.style, length=a.length,
+                  commercial=a.commercial or None, derivative=a.derivative or None)
+    return dict(root=str(root), next="canon/ は空。人物と事実の案を plan/proposals/ に置き、作者が `zenith adopt` で採用する")
+
+
+@command("status", "いまどこまで進んだか、次に何をするか")
+def status(a):
+    from .direct.flow import overview
+    return overview(work_of(a))
+
+
+@command("state", "ある位置の直前の状態。誰が何を知り、何がどこにあるか", opt("--at", help="3.2 のように章.場面。省くと最新"),
+         opt("--who", help="人物ID。reader で読者"), opt("--branch"))
+def state(a):
+    from .store import fold
+    work = work_of(a)
+    s = fold(work, a.at, branch=a.branch)
+    people = [a.who] if a.who else list(work.people)
+    require(a.who in (None, "reader", *work.people), f"人物 {a.who} がいない")
+    out = dict(at="最新" if a.at is None else a.at)
+    if a.who == "reader" or not a.who:
+        out["読者が知ること"] = [work.facts[k]["text"] for k, v in s.reader.items() if v["at"] or a.who]
+        people = [p for p in people if p != "reader"]
+    for who in people:
+        learned = {k: v for k, v in s.knows[who].items() if work.facts[k].get("known", ["*"]) != ["*"] or v["at"]}
+        out[work.name(who)] = dict(状態=s.of(who), 知っていること=[work.facts[k]["text"] for k in learned])
+    if not a.who:
+        out["残り"] = {work.stock[k]["name"]: n for k, n in s.stock.items()}
+        out["食い違い"] = s.issues
+    return out
+
+
+@command("accept", "稿を確定し、場面の変化を記録する（作者の承認が要る）", opt("scene"), opt("--file", help="作者が直した稿。省くと最新の稿"),
+         opt("--by", choices=["ai", "human", "both"], help="本文を書いたのは誰か"), opt("--force", metavar="理由", help="残った誤りを、意図した例外として通す"))
+def accept(a):
+    from .store.commit import accept as run
+    return run(work_of(a), a.scene, a.file, a.by, a.force)
+
+
+@command("adopt", "提案を正本へ移す（作者の承認が要る）", opt("file", nargs="?"), opt("--replace", action="store_true", help="同じIDの行を置き換える"),
+         opt("--seal", action="store_true", help="作者が canon/ を直接直した状態を、承認済みとして残す"))
+def adopt(a):
+    from .store.commit import adopt as run, seal
+    work = work_of(a)
+    if a.seal:
+        return seal(work)
+    require(a.file, "提案のファイルを指定する")
+    return run(work, a.file, a.replace)
+
+
+@command("revoke", "確定を取り消す（作者の承認が要る）", opt("scene"), opt("--why", required=True))
+def revoke(a):
+    from .store.commit import revoke as run
+    return run(work_of(a), a.scene, a.why)
+
+
+@command("retcon", "後付けの設定変更を、理由と一緒に残す（作者の承認が要る）", opt("id"), opt("--at", required=True),
+         opt("--changes", required=True, help="変化の配列を書いた JSON ファイル"), opt("--why", required=True))
+def retcon(a):
+    from .store.commit import retcon as run
+    return run(work_of(a), a.id, a.at, load(a.changes), a.why)
+
+
+@command("threads", "伏線・約束・問いの返し忘れ", opt("--gap", type=int, default=5, help="触れない章がこれを超えたら知らせる"),
+         opt("--complete", action="store_true", help="完結した作品として調べる"))
+def threads(a):
+    from .store.threads import audit
+    result = audit(work_of(a), gap=a.gap, complete=a.complete)
+    return dict(result, errors=[f for f in result["findings"] if f["severity"] == "error"])
+
+
+@command("migrate", "1.x の scene・threads・chronicle・turns・script を作品フォルダへ移す", opt("files", nargs="+"), opt("--out", required=True))
+def migrate(a):
+    from .store.migrate import convert
+    return convert(a.files, a.out)
+
+
+def options():
+    parser = argparse.ArgumentParser(prog="zenith", description=__doc__)
+    parser.add_argument("--version", action="version", version="%(prog)s " + __version__)
+    parser.add_argument("--work", help="作品フォルダ")
+    parser.add_argument("--json", action="store_true", help="JSON で返す")
+    sub = parser.add_subparsers(dest="op", required=True, metavar="コマンド")
+    for name, (help_, opts, _) in COMMANDS.items():
+        p = sub.add_parser(name, help=help_, description=help_)
+        for names, kw in opts:
+            p.add_argument(*names, **kw)
+        # どちらの位置に書いても効くようにする。
+        p.add_argument("--work", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
+        p.add_argument("--json", action="store_true", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
+    return parser
+
+
+def failed(result):
+    return isinstance(result, dict) and (bool(result.get("errors")) or result.get("accepted") is False)
+
+
+def main(argv=None):
+    a = options().parse_args(argv)
+    try:
+        result = COMMANDS[a.op][2](a)
+    except ZenithError as error:
+        print(f"zenith: {error}", file=sys.stderr)
+        return 2
+    except OSError as error:
+        print(f"zenith: {type(error).__name__}：{error.filename or error}", file=sys.stderr)
+        return 2
+    if result is None:
+        return 0
+    if isinstance(result, str):
+        sys.stdout.write(result if result.endswith("\n") else result + "\n")
+        return 0
+    print(json.dumps(result, ensure_ascii=False, indent=1) if a.json else pretty(result))
+    return int(failed(result))
+
+
+__all__ = ["COMMANDS", "main", "options", "parse_json", "read_text", "Path"]
