@@ -54,6 +54,31 @@ class Desk(Base):
             desk.design(Work(self.root), {"card": doc["card"]})
         self.assertFalse((self.root / "plan/u.json").exists())
 
+    def test_new_facts_become_a_proposal(self):
+        put(self.work, "s", "朝倉は番場に鍵を渡した。塔の番人は、毎朝六時に鐘を鳴らす。扉が閉まる。")
+        laid = desk.lay(self.work, flow.step(self.work))
+        self.assertEqual(laid["role"], "verifier")
+        from zenith_core.check import claims
+        from zenith_core.base import read_text
+        body = read_text(self.root / "drafts/s.r1.txt")
+        answers = []
+        for item in claims.sheet(self.work, self.work.card("s"), body)["items"]:
+            choices = item.get("answer", "").split(" / ")
+            row = {"id": item["id"], **({"answer": "done", "quote": "鍵を渡した"} if "done" in choices else {"answer": "no"} if "no" in choices else {"answer": "absent"} if "absent" in choices else {})}
+            if item["id"] == "new":
+                row["items"] = [{"text": "塔の番人は、毎朝六時に鐘を鳴らす。", "quote": "毎朝六時に鐘を鳴らす"}, {"text": "本文に無い話。", "quote": "ここには無い"}]
+            answers.append(row)
+        Path(laid["answer"]).write_text(json.dumps({"answers": answers}, ensure_ascii=False), encoding="utf-8")
+        self.assertEqual(desk.take(self.root)[0]["正本に加える候補"], ["塔の番人は、毎朝六時に鐘を鳴らす。"])
+        work = Work(self.root)
+        with self.assertRaises(ZenithError):
+            flow.keep(work, "s", [2])
+        made = flow.keep(work, "s", [1])
+        adopt(work, Path(made["proposal"]))
+        work = Work(self.root)
+        self.assertEqual(work.facts["s-1"]["known"], work.card("s")["cast"])
+        self.assertEqual(flow.grown(work, "s"), [])
+
     def test_ahead_lays_several(self):
         self.card("t", at=[4, 1], length=[1, 400])
         code, out, _ = cli("--work", str(self.root), "next", "--ahead", "1", "--json")
@@ -168,7 +193,10 @@ class Guard(Base):
             self.assertIsNone(self.ask("Edit", {"file_path": target}), target)
         for command in ("zenith accept s", 'python3 "x/zenith.py" --work . adopt p.json', "zenith-novel revoke s", "cd w && zenith --work . retcon f"):
             self.assertEqual(self.ask("Bash", {"command": command}), "ask", command)
-        for command in ("zenith status", "zenith next; echo accept", "cat canon/a.json", "grep accept notes.txt"):
+        for command in ("zenith status", "zenith next --ahead 1", "zenith --work ./w recall 弟が海に落ちた話 --at 7.1", "cd w && zenith take"):
+            self.assertEqual(self.ask("Bash", {"command": command}), "allow", command)
+        for command in ("zenith next; echo accept", "zenith status && rm -rf x", "zenith recall $(id)", "zenith status > x", "zenith check --file /etc/passwd", "zenith run --max-calls 3",
+                        "zenith status\nid", "x/zenith status", "cat canon/a.json", "grep accept notes.txt"):
             self.assertIsNone(self.ask("Bash", {"command": command}), command)
 
     def test_roles_see_only_the_desk(self):

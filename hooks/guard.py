@@ -1,7 +1,7 @@
 """作品を守るフック。zenith.json の無い場所では、何もしない。
 
 start  作品の現在地を、会話の始めに伝える。
-tool   正本・確定稿・記録への直接の書き込みを断り、確定の前に作者へ確かめる。
+tool   正本・確定稿・記録への直接の書き込みを断り、確定の前に作者へ確かめる。読むだけの zenith のコマンドは通す。
        役（zenith-novel:writer など）には、机の上の票だけを読ませる。
 """
 import json
@@ -13,6 +13,8 @@ import sys
 KEPT = ("canon", "accepted", "journal.jsonl", "rights.jsonl")
 ROLES = ("architect", "writer", "reviser", "verifier", "reader", "judge")
 DECIDE = re.compile(r"\bzenith(?:-novel|\.py)?[\"']?\s(?:[^|;&\n]*\s)?(accept|adopt|retcon|revoke)\b")
+# 作品フォルダの中を読むか、机に票を置くだけのコマンド。ほかの命令や置き換えが続くものは含めない。
+PLAIN = re.compile(r"(?:cd [^\s;&|$`<>\"'\\()]+ && )?zenith(?: --work [^\s;&|$`<>\"'\\()]+)? (?:status|next|take|state|threads|recall|gap|check|keep|ticket)(?: [^;&|$`<>\\()\n]*)?")
 TOUCH = re.compile(r">|\b(?:tee|mv|cp|rm|sed\s+-i|perl\s+-\w*i|truncate|dd|python3?|node|Set-Content|Add-Content|Out-File|Remove-Item|Move-Item|Copy-Item)\b")
 
 
@@ -36,6 +38,8 @@ def verdict(data):
         if found:
             return "ask", {"accept": "稿を確定し、この場面の出来事を作品の歴史に加えます。", "adopt": "提案を、作品の正本に加えます。",
                            "retcon": "すでに確定した事実を、さかのぼって変えます。", "revoke": "確定を取り消します。"}[found[1]]
+        if name == "Bash" and PLAIN.fullmatch(command.strip()) and "--file" not in command:
+            return "allow", "作品の状態を読むか、机に票を置くだけ"
         if work_of(cwd) and TOUCH.search(command) and re.search(r"(?:^|[\s\"'/=>])(?:canon/|accepted/|journal\.jsonl|rights\.jsonl)", command):
             return "ask", "正本か確定稿に触れるコマンドです。変更は `zenith adopt` か `zenith accept` を通すと、記録が残ります。"
         return None

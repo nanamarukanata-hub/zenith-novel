@@ -48,7 +48,7 @@ def sheet(work, card, body, view=None):
             ask(f"fact:{key}", f"正本「{work.facts[key]['text']}」に反する記述があるか", MATCH)
     for who in view.cast:
         p, state = work.people[who], {**work.people[who].get("look", {}), **view.state.of(who)}
-        known = "、".join(f"{k}は{v}" for k, v in state.items() if v not in (None, False))
+        known = "、".join(f"{k}は{v}" for k, v in state.items() if v not in (None, False) and k != "place")
         if known:
             ask(f"state:{who}", f"{work.name(who)}：{known}。これに反する記述があるか", MATCH)
         voice = "、".join(x for x in (p.get("voice", ""), "一人称は" + "・".join(p["self"]) if p.get("self") else "",

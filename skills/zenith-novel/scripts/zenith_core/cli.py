@@ -141,6 +141,13 @@ def mcp(a):
     serve(a.work or ".")
 
 
+@command("keep", "本文で新しく決まった事実を、正本への提案にする", opt("scene"), opt("picks", nargs="*", type=int, help="番号。省くと一覧"))
+def keep(a):
+    from .direct.flow import grown, keep as run
+    work = work_of(a)
+    return run(work, a.scene, a.picks) if a.picks else dict(scene=a.scene, 候補=[f"{r['n']}　{r['text']}　〔{r['quote']}〕" for r in grown(work, a.scene)] or "なし")
+
+
 @command("ticket", "役と場面を選んで、作業票を出す", opt("role", choices=["writer", "reviser", "verifier", "reader", "architect"]), opt("scene", nargs="?"))
 def ticket(a):
     from .direct import flow, tickets

@@ -20,13 +20,17 @@ def drafts(work, key):
     return [p for _, p in sorted(found)]
 
 
+def number(work, key):
+    """最新の稿の番号。まだ無ければ 0。"""
+    past = drafts(work, key)
+    return int(past[-1].name.rsplit(".r", 1)[1][:-4]) if past else 0
+
+
 def put(work, key, body):
     """新しい稿を、上書きせずに足す。"""
     work.card(key)
     require(body.strip(), "稿が空")
-    past = drafts(work, key)
-    number = int(past[-1].name.rsplit(".r", 1)[1][:-4]) + 1 if past else 1
-    path = work.root / "drafts" / f"{key}.r{number}.txt"
+    path = work.root / "drafts" / f"{key}.r{number(work, key) + 1}.txt"
     write_text(path, body.rstrip("\n") + "\n")
     return path
 

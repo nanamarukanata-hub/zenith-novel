@@ -34,7 +34,7 @@ def sheets(ask, a, b):
     first = int(hashlib.sha256((a + "\0" + b).encode()).hexdigest(), 16) % 2
     orders = [("a", "b"), ("b", "a")][first:] + [("a", "b"), ("b", "a")][:first]
     text = {"a": a, "b": b}
-    return [dict(order=o, prompt=tickets.judge(ask, text[o[0]].strip(), text[o[1]].strip())) for o in orders]
+    return [dict(order=o, prompt=tickets.judge(ask, text[o[0]].strip("\n"), text[o[1]].strip("\n"))) for o in orders]
 
 
 def read(raw, order):

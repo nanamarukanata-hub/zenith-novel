@@ -9,7 +9,7 @@ import shutil
 from ..base import ZenithError, read_text, require, save, write_text
 from ..check import claims
 from ..store import Work
-from ..store.commit import drafts, put
+from ..store.commit import drafts, number, put
 from . import flow
 from .extract import document, prose
 
@@ -25,8 +25,8 @@ def lay(work, move):
     if move["role"] == "author":
         return move
     scene = move.get("scene", move.get("task", "card"))
-    number = len(drafts(work, scene)) if "scene" in move else 0
-    path = work.root / "desk" / f"{scene}.r{number}.{move['role']}.md"
+    count = number(work, scene) if "scene" in move else 0
+    path = work.root / "desk" / f"{scene}.r{count}.{move['role']}.md"
     answer = answer_path(path, move["role"])
     write_text(path, flow.ticket(work, move) + f"\n<!-- 返事の置き場所：{answer.name} -->\n")
     return dict(role=move["role"], scene=move.get("scene"), why=move["why"], ticket=str(path), answer=str(answer), then="zenith take")
@@ -87,7 +87,7 @@ def take(root):
         move = dict(role=role, **({"task": scene} if role == "architect" else {"scene": scene}))
         try:
             if "scene" in move:
-                require(len(drafts(work, scene)) == int(m["n"]), "票を出した後に稿が変わった。票を出し直す")
+                require(number(work, scene) == int(m["n"]), "票を出した後に稿が変わった。票を出し直す")
             result = store(work, move, read_text(answer))
         except ZenithError as error:
             out.append(dict(role=role, scene=scene, error=str(error)))

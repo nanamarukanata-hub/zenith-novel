@@ -31,6 +31,8 @@ CLOCK = re.compile(r"(朝|午前|昼|午後|夕方|夜|深夜)の?([一二三四
 HURT = r"湿布|包帯|怪我|けが|傷|痛|捻|ひねっ|引き(?:ず|摺)|折れ|血|縫|痣|腫|庇|かば|不自由|動かな|痺"
 KIN = "姉|兄|妹|弟|父|母|祖父|祖母|夫|妻|息子|娘|叔父|伯父|叔母|伯母|従兄|従弟|従姉|従妹|いとこ|許嫁|婚約者|孫|甥|姪"
 
+TWIN = [("父", "娘息子"), ("母", "娘息子"), ("娘", "父母"), ("息子", "父母"), ("姉", "妹弟"), ("兄", "妹弟"), ("妹", "姉兄"), ("弟", "姉兄"), ("夫", "妻"), ("妻", "夫"), ("孫", "祖父祖母")]
+
 
 def beats(page, view):
     """行動の語が、必要な順に、実際に行われた形で出ているか。"""
@@ -47,7 +49,9 @@ def beats(page, view):
             s = page.at(m.start())
             if s:
                 text = body[s.start:s.end]
-                spots.append((m.start(), polarity(text, m.start() - s.start, m.end() - s.start), s))
+                # 「お渡しできません」のように、印そのものが断りの言葉なら、それを言えば行動は済んでいる。
+                refusal = re.search(r"(?:ない|ません|なかった|ませんでした|ぬ)$", mark)
+                spots.append((m.start(), "done" if refusal else polarity(text, m.start() - s.start, m.end() - s.start), s))
         later = [x for x in spots if x[0] > floor]
         good = [x for x in later if x[1] == "done"]
         verb = re.search(r"([一-龠々]+)[ぁ-ん]*[。]?$", b["do"])
@@ -275,12 +279,15 @@ def world(page, view, lexicon):
                 if u != unit or re.match(r"も[^。]*(?:ない|なかっ|ず|ませ)", s.text[b:]):
                     continue
                 direct = re.search(rf"(?:{name})[がはをも]?$", s.text[:a])
-                left = re.search(r"(?:まだ|もう|あと|残り(?:は|の)?)$", s.text[:a]) and any(x in page.body for x in names)
+                # 「もう一枚たべた」は、残りの数ではない。「もう一枚しかない」は残りの数。
+                left = (re.search(r"(?:まだ|あと|残り(?:は|の)?)$", s.text[:a]) or re.search("もう$", s.text[:a]) and s.text[b:].startswith("しか")) and any(x in page.body for x in names)
                 if (direct and n > high) or (left and not low <= n <= high):
                     found.append(make("stock_mismatch", s.start, s.text[:60], f"{row['name']}は {high}{unit}から{low}{unit}", end=s.end))
     # 正本に無い家族
-    book = " ".join([*(f["text"] for f in work.facts.values()), *(str(p) for p in work.people.values()), card["goal"], card.get("turn", ""),
-                     *(b["do"] for b in card["beats"])])
+    plan = " ".join([card["goal"], card.get("turn", ""), *(b["do"] for b in card["beats"])])
+    book = " ".join([*(f["text"] for f in work.facts.values()), *(str(p) for p in work.people.values()), plan])
+    # 父親だと名乗る客が出る場面では、娘という語も出てよい。
+    book += "".join(twin for word, twin in TWIN if word in plan)
     told = set()
     for s in page.sentences:
         for m in re.finditer(rf"(?<![一-龠々])(?:お|御)?({KIN})(?:さん|上|貴|親)?(?=[がはをにもとへで、の。なだや])", s.text):

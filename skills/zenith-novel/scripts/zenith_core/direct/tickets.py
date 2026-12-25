@@ -153,7 +153,7 @@ def verifier(work, card, body):
 ## 本文
 
 <本文>
-{body.strip()}
+{body.strip(chr(10))}
 </本文>
 
 ## 出力
@@ -170,7 +170,7 @@ def reader(work, card, body):
 あなたは、この作品を初めて読む読者です。作者の意図も設定も知りません。書いてあることだけから答えます。{FENCE}
 
 <本文>
-{body.strip()}
+{body.strip(chr(10))}
 </本文>
 
 次の形の JSON だけを返す。引用は、本文から一字一句そのまま写す。

@@ -131,6 +131,28 @@ def patch(work, key, doc, allow=()):
     return dict(scene=key, draft=saved, patched=done, refused=refused, left=inspect(work, card, body)["counts"])
 
 
+def grown(work, key):
+    """本文で新しく決まった事実のうち、まだ正本に無いもの。番号は 1 から。"""
+    card = work.card(key)
+    row = accepted(work).get(key)
+    past = drafts(work, key)
+    require(row or past, f"{key} の稿が無い")
+    body = read_text(work.root / row["draft"]["file"] if row else past[-1])
+    return [dict(n=n, text=f["detail"], quote=f["quote"]) for n, f in enumerate((f for f in claims.latest(work, card, body)["findings"] if f["rule"] == "new_fact"), 1)]
+
+
+def keep(work, key, picks):
+    """選んだ事実を、正本への提案にする。知っているのは、その場にいた人だけとして書く。"""
+    card, rows = work.card(key), {r["n"]: r for r in grown(work, key)}
+    require(picks and all(n in rows for n in picks), f"番号は {'・'.join(map(str, rows)) or 'なし'} から選ぶ")
+    taken = [int(m[1]) for k in work.facts for m in [re.fullmatch(re.escape(key) + r"-(\d+)", k)] if m]
+    first = max(taken, default=0) + 1
+    facts = [{"id": f"{key}-{first + i}", "text": rows[n]["text"], "known": card["cast"], "from": card["at"], "note": f"{key}「{rows[n]['quote']}」"} for i, n in enumerate(picks)]
+    path = work.root / "plan" / "proposals" / f"{key}-new.json"
+    save(path, {"facts": facts})
+    return dict(proposal=str(path), facts=facts, next=f"文と known を見て直し、`zenith adopt {path}`")
+
+
 def impressions(work, key, doc):
     """初読の感想を残す。予想が真相を言い当てていれば、伏せ方の失敗として知らせる。"""
     from ..check.secrets import Flat, traces
