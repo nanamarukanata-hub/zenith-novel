@@ -9,7 +9,10 @@ from xml.sax.saxutils import escape as xml, quoteattr
 from ..base import digest, read_text, require
 from . import expr
 from .flow import compile_, first
-from .zs import _line, everything, fingerprint, speaking, visible
+from .zs import SAY, _line, everything, fingerprint, speaking, visible
+
+# 読み戻す時に台詞と間違える地の文。この形には #tell を付ける。
+SPOKEN = re.compile(rf"[^:：「」。、]{{1,40}}?\s*[:：]\s*\S|(?:{SAY.pattern})$")
 
 
 # --- 人が読む ----------------------------------------------------------------
@@ -63,7 +66,7 @@ def sheet(script, who=None):
     return "\n".join(out).rstrip() + "\n"
 
 
-def recording(script):
+def recording(script, who=None):
     """収録表。表計算で開いても文字化けしないよう、頭に印（BOM）を付ける。"""
     out = io.StringIO(newline="")
     w = csv.writer(out, lineterminator="\r\n")
@@ -73,7 +76,7 @@ def recording(script):
         for _, r in everything(dict(nodes=[node])):
             if not speaking(r):
                 continue
-            if r["k"] == "say":
+            if r["k"] == "say" and who in (None, r["who"]):
                 notes = dict(r.get("notes", {}))
                 main = [notes.pop(k, "") for k in ("声", "表情", "演出")]
                 w.writerow([r.get("id", ""), f"{node['id']}_{r.get('id', '')}", node["id"], node.get("place", ""), node.get("time", ""), r["who"], r["text"], *main,
@@ -97,7 +100,7 @@ def xliff(script, lang, words=None, source="ja", box=None):
             hints = [("話者", r["who"])] if r["k"] == "say" else [("種類", "選択肢" if r["k"] == "option" else "地の文")]
             hints += [("場所", node["place"])] if node.get("place") else []
             hints += list(r.get("notes", {}).items())
-            wide = f' maxwidth="{box}" size-unit="char"' if box and r["k"] != "option" else ""
+            wide = f' maxwidth="{box * (1 if lang.split("-")[0] in ("ja", "zh", "ko") else 2)}" size-unit="char"' if box and r["k"] != "option" else ""
             out.append(f"      <trans-unit id={quoteattr(r['id'])}{wide} xml:space=\"preserve\">")
             out.append(f"        <source>{xml(r['text'])}</source>")
             out.append(f"        <target state=\"{state}\">{xml(old['text']) if old else ''}</target>")
@@ -149,12 +152,12 @@ def yarn(script):
         return re.sub(r"^(->|=>)", r"\\\1", value).replace("//", "\\/\\/")
 
     def calm(value):
-        """話者でない文の半角コロンは、前が話者名と読まれる。逃がす書き方が版で違うので、全角にする。"""
-        return value.replace(":", "：")
+        """話者でない文の半角コロンは、前が話者名と読まれるので逃がす。"""
+        return value.replace(":", "\\:")
 
     def tags(r):
         out = "".join(f" #{k}:{re.sub(chr(92) + 's', '_', v)}" for k, v in r.get("notes", {}).items())
-        return out + (f" #line:{r['id']}" if "id" in r else "")
+        return out + (" #tell" if r["k"] == "tell" and SAY.fullmatch(r["text"]) else "") + (f" #line:{r['id']}" if "id" in r else "")
 
     def still(e, pad):
         """何も変えない代入。空の枝や、続けて並ぶ選択肢を、別のまとまりとして読ませる。"""
@@ -198,8 +201,9 @@ def yarn(script):
     out = []
     for n, node in enumerate(script["nodes"]):
         out += [f"title: {names[node['id']]}"] + ([f"zs: {node['id']}"] if names[node["id"]] != node["id"] else [])
-        out += [f"{k}: {node[k]}" for k in ("place", "time") if node.get(k)] + ["---"]
+        out += [f"{k}: {node[k]}" for k in ("place", "time") if node.get(k)] + (["start: yes"] if node["id"] == script.get("start") and n else []) + ["---"]
         if not n:
+            out[1:1] = [f"{k}: {script[v]}" for k, v in (("script", "title"), ("box", "box")) if script.get(v)]
             out += [f"<<declare ${k} = {_default(v)}>>" for k, v in begin.items()]
         out += rows(node["rows"], "") + ["==="]
     return "\n".join(out) + "\n"
@@ -216,7 +220,7 @@ def ink(script):
 
     def tags(r):
         clean = lambda v: re.sub(r"([\\{}\[\]|#])", r"\\\1", v)  # noqa: E731
-        return "".join(f" #{k}:{clean(v)}" for k, v in r.get("notes", {}).items()) + (f" #id:{r['id']}" if "id" in r else "")
+        return "".join(f" #{k}:{clean(v)}" for k, v in r.get("notes", {}).items()) + (" #tell" if r["k"] == "tell" and SPOKEN.match(r["text"]) else "") + (f" #id:{r['id']}" if "id" in r else "")
 
     def goes(items):
         """必ずどこかへ飛ぶか。"""
@@ -296,7 +300,7 @@ def ink(script):
                     out.append(f"{pad}{'- ' * (level + 1)}".rstrip())
         return out
 
-    out = [f"// {script['title']}"] if script.get("title") else []
+    out = [f"// @{k} {script[k]}" for k in ("title", "box") if script.get(k)]
     out += [f"VAR {k} = {_default(v)}" for k, v in begin.items()]
     out += [f"-> {names[script.get('start') or script['nodes'][0]['id']]}"]
     for node in script["nodes"]:
@@ -332,6 +336,10 @@ def machine(script, words=None):
                 places={n["id"]: [n.get("place", ""), n.get("time", "")] for n in script["nodes"]}, code=out, **({"words": words} if words else {}))
 
 
+def dump(script):
+    return json.dumps(machine(script), ensure_ascii=False, indent=1) + "\n"
+
+
 def play(script, box=60):
     """1枚の HTML。外から何も読まず、送りもしない。"""
     data = json.dumps(dict(machine(script), box=script.get("box") or box), ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
@@ -339,4 +347,4 @@ def play(script, box=60):
     return page.replace("__TITLE__", xml(script.get("title") or "台本")).replace("__KEY__", digest(data)[:12]).replace("__DATA__", data)
 
 
-__all__ = ["sheet", "recording", "xliff", "swap", "yarn", "ink", "machine", "play"]
+__all__ = ["sheet", "recording", "xliff", "swap", "yarn", "ink", "machine", "dump", "play"]

@@ -36,7 +36,7 @@ def convert(files, out):
     require("scene" in docs, "scene.json が要る（人物・事実・場面のもと）")
     scene = docs["scene"][1]
     branch = scene["branch"] if scene["branch"] != "main" else None
-    config = dict(style=scene["style"], length=scene["length"], clocks=scene["scope"] or None, strict=scene.get("strict", True),
+    config = dict(style=scene["style"], length=None if "script" in docs else scene["length"], clocks=scene["scope"] or None, strict=scene.get("strict", True),
                   start_after=scene["confirmed"] or None,
                   branches={branch: {"from": "main", "at": [0, 0]}} if branch else None, branch=branch or "main",
                   person="first" if "一人称" in scene["style"] else "third",
@@ -113,9 +113,9 @@ def convert(files, out):
         moved.append("turns")
     if "script" in docs:
         from ..script import from_v1, write
-        body = write(from_v1(docs["script"][1]))
-        (root / "script").mkdir(exist_ok=True)
-        (root / "script" / (slug(docs["script"][0].stem, "script") + ".zs")).write_text(body, encoding="utf-8", newline="\n")
+        from .commit import put
+        path = put(Work(root), card["id"], write(from_v1(docs["script"][1], {k: p["name"] for k, p in people.items()}, card["id"])))
+        notes.append(f"台本は、場面 {card['id']} の稿 {path.name} にした。台詞には固定の番号を振った")
         moved.append("script")
     require(Work(root).cards, "場面カードを移せなかった")
     return dict(root=str(root), moved=moved, scene=card["id"], notes=notes)

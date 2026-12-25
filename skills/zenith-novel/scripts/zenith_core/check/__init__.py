@@ -40,4 +40,4 @@ def standing(work, card, body):
     errors = [f for f in result["findings"] if f["severity"] == "error"]
     sheet = latest(work, card, body)
     return dict(errors=errors + sheet["errors"], warnings=[f for f in result["findings"] if f["severity"] == "warn"],
-                claims=sheet["status"], plan=result["plan"])
+                claims=sheet["status"], plan=result["plan"], chars=result["chars"])

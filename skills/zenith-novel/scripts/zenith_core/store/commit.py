@@ -56,7 +56,7 @@ def accept(work, key, file=None, by=None, force=None):
     write_text(work.root / "accepted" / f"{key}.txt", body)
     delta = changes(card)
     row = work.journal.add("accept", key, at=card["at"], time=card.get("time"), branch=card.get("branch", work.branch),
-                           changes=delta, draft=dict(file=f"accepted/{key}.txt", sha256=digest(body), chars=len(body.strip())),
+                           changes=delta, draft=dict(file=f"accepted/{key}.txt", sha256=digest(body), chars=result["chars"]),
                            title=card.get("title"), why=force, by=by,
                            check=dict(errors=len(result["errors"]), claims=result["claims"]))
     right = rights.record(work, key, body, by, source if by != "ai" else None)

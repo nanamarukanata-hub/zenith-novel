@@ -27,6 +27,7 @@ NOTE = re.compile(r"\s*(?<!\\)[\[［]([^\[\]［］:：]{1,12})[:：]\s*([^\[\]�
 WHO = r"[^\s「」『』（）()\[\]［］{}#?？=~+\-/\\、。,.!！:：]{1,24}"
 SAY = re.compile(rf"({WHO})(?:[（(]([^（）()]*)[）)])?「(.*)」", re.S)
 SET = re.compile(rf"\$?({expr.NAME})\s*(\+=|-=|=)\s*(-?\d+|true|false|True|False)")
+END = r"=>(?:\s*END(?=\s|$))?|(?:->|→)\s*END(?=\s|$)"
 SHOWN = ("say", "tell")
 
 
@@ -40,7 +41,13 @@ def unescape(raw):
 
 def escape(value):
     value = value.replace("\\", "\\\\").replace("\n", "\\n")
+    value = re.sub(rf"(?<=[\s」\]］])#(?={NODE}\s*$)", r"\\#", value)
     return re.sub(r"[\[［](?=[^\[\]［］:：]{1,12}[:：][^\[\]［］]*[\]］]\s*$)", r"\\\g<0>", value)
+
+
+def _ask(value):
+    """選択肢の文。矢印・印・条件と読まれる字を逃がす。"""
+    return re.sub(rf"->|→|=>|\+(?={expr.NAME})|\{{", r"\\\g<0>", escape(value))
 
 
 def visible(value):
@@ -82,17 +89,19 @@ def _option(raw):
     raw = raw[:m.start()] if m else raw
     while True:
         raw = raw.rstrip()
-        if m := re.search(rf"\s*(?:->|→)\s*({NODE})$", raw):
-            jump = [dict(k="jump", to=m[1])]
-        elif m := re.search(r"\s*=>\s*(?:END\s*)?([^=>]*)$", raw):
+        if m := re.search(rf"\s*(?<!\\)(?:{END})([^=>{{}}]*)$", raw):
             jump = [dict(k="end", name=m[1].strip())]
-        elif m := re.search(rf"\s*\+({expr.NAME})$", raw):
+        elif m := re.search(rf"\s*(?<!\\)(?:->|→)\s*({NODE})$", raw):
+            jump = [dict(k="jump", to=m[1])]
+        elif m := re.search(rf"\s*(?<!\\)\+({expr.NAME})$", raw):
             sets.insert(0, dict(k="set", name=m[1], op="=", value=True))
         elif m := re.search(r"\s*(?<!\\)\{([^{}]*)\}$", raw):
             row["if"] = expr.both(expr.parse(m[1]), row.get("if"))
         else:
             break
         raw = raw[:m.start()]
+    if m := re.search(r"(?<!\\)(?:->|→|=>)", raw):
+        raise Bad(f"行き先が読めない（{raw[m.start():].strip()[:20]}）。節の ID は英数字と _ . - 。文の中の矢印なら、前に \\ を付ける")
     row["text"] = unescape(raw.strip())
     if not row["text"]:
         raise Bad("選択肢の文が無い")
@@ -106,13 +115,13 @@ def _row(raw):
     if raw.startswith("\\"):
         body, notes, key = _tail(raw)
         return _text(dict(k="tell", text=unescape(body[1:] if body[1:2] in tuple("?？=-→~+/（({#") else body)), notes, key)
+    if m := re.match(END, raw):
+        return dict(k="end", name=raw[m.end():].strip())
     if raw.startswith(("->", "→")):
         m = re.fullmatch(rf"(?:->|→)\s*({NODE})", raw)
         if not m:
             raise Bad("-> の後には、行き先の節の ID だけを書く")
         return dict(k="jump", to=m[1])
-    if raw.startswith("=>"):
-        return dict(k="end", name=re.sub(r"^=>\s*(?:END\b)?\s*", "", raw))
     if raw.startswith("~"):
         return _effect(raw[1:].strip())
     if m := re.fullmatch(rf"\+({expr.NAME})", raw):
@@ -289,7 +298,7 @@ def _rows(rows, pad):
                     head += f" +{inner.pop(0)['name']}"
                 if inner and inner[-1]["k"] in ("jump", "end"):
                     head += " " + _line(inner.pop())
-                out += [f"{pad}? {escape(o['text'])}{head}" + (f" #{o['id']}" if "id" in o else ""), *_rows(inner, pad + "    ")]
+                out += [f"{pad}? {_ask(o['text'])}{head}" + (f" #{o['id']}" if "id" in o else ""), *_rows(inner, pad + "    ")]
         elif row["k"] == "when":
             for n, arm in enumerate(row["arms"]):
                 word = "else" if "if" not in arm else ("else " if n else "") + expr.text(arm["if"])

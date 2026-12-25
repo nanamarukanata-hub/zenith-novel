@@ -291,6 +291,26 @@ def lines(a):
     return dict(found=store.search(a.query, a.who, a.title, a.scene, a.limit))
 
 
+@command("script", "台本：check 検査、ids 番号を振る、out 書き出す、read ほかの形から読む、lang 訳",
+         opt("do", choices=["check", "ids", "out", "read", "lang"]), opt("files", nargs="*", help="省くと、作品の全場面と script/ の .zs"),
+         opt("--as", dest="form", choices=["md", "csv", "xliff", "yarn", "ink", "play", "json"], help="md 読み合わせ、csv 収録、play 試遊"),
+         opt("--who", help="この話者の分だけ（md と csv）"), opt("--lang", help="en など。訳で書き出す"), opt("--out"))
+def script(a):
+    from .script import run
+    from .store import Work, find
+    try:
+        work = Work(find(a.work or "."))
+    except ZenithError:
+        require(not a.work and a.files, "作品フォルダが見つからない。台本のファイルを渡す")
+        work = None
+    if a.do == "out":
+        require(a.form, "--as に形を書く（md csv xliff yarn ink play json）")
+        return run.emit(work, a.files, a.form, a.who, a.lang, a.out)
+    if a.do == "read":
+        return run.bring(work, a.files, a.out)
+    return {"check": run.check, "ids": run.ids, "lang": run.translate}[a.do](work, a.files)
+
+
 @command("migrate", "1.x の scene・threads・chronicle・turns・script を作品フォルダへ移す", opt("files", nargs="+"), opt("--out", required=True))
 def migrate(a):
     from .store.migrate import convert

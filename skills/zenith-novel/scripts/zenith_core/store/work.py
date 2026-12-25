@@ -26,7 +26,7 @@ def create(path, title, form="novel", **config):
     require(not (root / "zenith.json").exists(), f"{root}：すでに作品がある")
     require(form in FORMS, "form は novel か game")
     doc = {"schema": 2, "title": text(title, "title"), "form": form, "person": "third",
-           "style": "三人称一元、常体。", "length": [2000, 4000], "branch": BRANCH, "commercial": False}
+           "style": "三人称一元、常体。", "length": [2000, 4000] if form == "novel" else [400, 2000], "branch": BRANCH, "commercial": False}
     doc.update({k: v for k, v in config.items() if v is not None})
     check_config(doc)
     for folder in ("canon", "plan/proposals", "drafts", "accepted", "reports"):

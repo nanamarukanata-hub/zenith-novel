@@ -70,6 +70,8 @@ zenith adopt 提案    正本へ加える                ← 作者の承認が�
 | 作者の赤入れから、直し方の規則を作る | 作者の稿を `zenith accept 場面 --file 直した稿 --by both`、たまったら `zenith learn` |
 | 続けて何場面も書かせる | `zenith run --max-calls 6 --ahead 1`（確定はしない。回数の上限は必須） |
 | 台詞集から、その人物の実際の話し方を数える | `zenith lines --who 名前 --voice` |
+| ゲーム台本の全部の道を調べる。遊んで確かめる | `zenith script check`、`zenith script out --as play` |
+| 収録表、翻訳、Yarn・ink への書き出しと、他形式からの取り込み | `references/scenario-format.md` の「書き出しと取り込み」 |
 | 1.x の scene.json などを移す | `zenith migrate scene.json threads.json --out 作品/` |
 
 ほかは `zenith --help`。

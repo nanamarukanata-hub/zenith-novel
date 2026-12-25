@@ -4,8 +4,8 @@ import re
 from ..base import ZenithError
 
 NAME = r"[A-Za-z_][A-Za-z0-9_]*"
-TOKEN = re.compile(rf"\s*(?:(-?\d+)(?!\w)|\$?({NAME})|(&&|\|\||>=|<=|==|!=|[<>!&|(),、]))")
-WORDS = {"and": "&", "&&": "&", ",": "&", "、": "&", "or": "|", "||": "|", "not": "!", "is": "==", "eq": "==", "neq": "!=", "gt": ">", "gte": ">=",
+TOKEN = re.compile(rf"\s*(?:(-?\d+)(?!\w)|\$?({NAME})|(&&|\|\||>=|<=|===|!==|==|!=|[<>!&|(),、]))")
+WORDS = {"and": "&", "&&": "&", ",": "&", "、": "&", "or": "|", "||": "|", "not": "!", "is": "==", "isnot": "!=", "===": "==", "!==": "!=", "eq": "==", "neq": "!=", "gt": ">", "gte": ">=",
          "lt": "<", "lte": "<=", "True": "true", "False": "false"}
 OPS = {"==": lambda a, b: a == b, "!=": lambda a, b: a != b, ">": lambda a, b: a > b, "<": lambda a, b: a < b,
        ">=": lambda a, b: a >= b, "<=": lambda a, b: a <= b}

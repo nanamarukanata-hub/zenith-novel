@@ -14,7 +14,7 @@ KEPT = ("canon", "accepted", "journal.jsonl", "rights.jsonl")
 ROLES = ("architect", "writer", "reviser", "verifier", "reader", "judge")
 DECIDE = re.compile(r"\bzenith(?:-novel|\.py)?[\"']?\s(?:[^|;&\n]*\s)?(accept|adopt|retcon|revoke)\b")
 # 作品フォルダの中を読むか、机に票を置くだけのコマンド。ほかの命令や置き換えが続くものは含めない。
-PLAIN = re.compile(r"(?:cd [^\s;&|$`<>\"'\\()]+ && )?zenith(?: --work [^\s;&|$`<>\"'\\()]+)? (?:status|next|take|state|threads|recall|gap|check|keep|ticket)(?: [^;&|$`<>\\()\n]*)?")
+PLAIN = re.compile(r"(?:cd [^\s;&|$`<>\"'\\()]+ && )?zenith(?: --work [^\s;&|$`<>\"'\\()]+)? (?:status|next|take|state|threads|recall|gap|check|script check|keep|ticket)(?: [^;&|$`<>\\()\n]*)?")
 TOUCH = re.compile(r">|\b(?:tee|mv|cp|rm|sed\s+-i|perl\s+-\w*i|truncate|dd|python3?|node|Set-Content|Add-Content|Out-File|Remove-Item|Move-Item|Copy-Item)\b")
 
 

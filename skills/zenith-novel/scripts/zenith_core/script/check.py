@@ -247,8 +247,18 @@ def scene(plan, script, work, card, lexicon):
         if not b.get("optional"):
             plan.look("last", ("beat", card["id"], b["id"]), lambda env, told, tag=tag, key=card["id"]: "in:" + key in told and tag not in told,
                       dict(rule="beat_skipped", row=None, detail=f"{b['id']}：{b['do']}"))
-    found += back([*style.notation(page, False), *style.house(page, work.rules)], spans)
+    found += back([*notation(page), *style.house(page, work.rules)], spans)
     return found
+
+
+def notation(page):
+    """台詞の括弧は台本の記法なので、その前の句点は、作品の流儀として通す。"""
+    return [f for f in style.notation(page, False) if f["rule"] != "period_in_quote"]
+
+
+def targets(work):
+    """行き先にしてよい場面。まだカードの無い次の場面も、出口に書いてあれば通す。"""
+    return set(work.cards) | {x for c in work.cards.values() for x in c.get("exits", [])}
 
 
 def place_of(plan, script):
@@ -286,7 +296,7 @@ def check(parts, work=None, focus=None, cards=()):
             mine = []
             page, spans, _ = flat(script)
             if focus is None:
-                mine = back(style.notation(page, False), spans)
+                mine = back(notation(page), spans)
                 names = speakers(work) if work and work.people else None
                 for _, r in everything(script):
                     if r["k"] == "assume":
@@ -329,7 +339,7 @@ def metrics(tour, script, cast=None):
     return dict(節=len(script["nodes"]), 選択肢=sum(r["k"] == "option" for _, r in everything(script)), 結末=sorted(tour.ends) + [f"→ {k}" for k in tour.exits],
                 字数=sum(visible(r["text"]) for _, r in everything(script) if speaking(r)),
                 一周の字数=f"{size['short']}〜{size['long'] if size['long'] is not None else '（くり返せる）'}" if size["short"] is not None else None,
-                台詞の数=dict(sorted(lines.items(), key=lambda x: -x[1])), 合流={k: v for k, v in arrive.items() if len(v) > 1})
+                台詞の数=dict(sorted(lines.items(), key=lambda x: -x[1])), 合流={k: list(dict.fromkeys(v)) for k, v in arrive.items() if len(v) > 1})
 
 
 def scenes(work, but=None, branch=None):
@@ -354,7 +364,7 @@ def inspect(work, card, body):
     """1場面の台本を、小説の稿と同じ形の結果で返す。前後の場面は、そこへ着く道を作るために使う。"""
     script = parse(body, card["id"])
     parts = [p for p in scenes(work, card["id"], card.get("branch")) if place_at(p[0]["at"]) < place_at(card["at"])] + [(card, script)]
-    found, tour, _ = check(parts, work, card["id"], set(work.cards))
+    found, tour, _ = check(parts, work, card["id"], targets(work))
     page = Page(body)
     for f in found:
         f.pop("row", None)
