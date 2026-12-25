@@ -2,9 +2,12 @@
 
 引用が本文に実在するか、順が合うか、知っていてよい人か、正本と合うかは、ここで計算して決める。
 """
+from collections import Counter
+
 from ..base import digest, load, norm, require, save, shape
 from ..lang.kana import numbers
-from ..recall.index import of_work, terms
+from ..lang.lexicon import Lexicon
+from ..recall.index import Index, of_work, terms
 from ..store.view import View
 from .rules import make
 from .secrets import Flat, plain
@@ -12,6 +15,11 @@ from .secrets import Flat, plain
 BEAT = ("done", "tried", "denied", "absent")
 SECRET = ("stated", "guessable", "absent")
 MATCH = ("agree", "conflict", "absent")
+
+
+def mark(body):
+    """稿の目印。字下げや改行だけを直しても、照合は取り直さなくてよい。"""
+    return digest("".join(body.split()))[:16]
 
 
 def sheet(work, card, body, view=None):
@@ -55,7 +63,19 @@ def sheet(work, card, body, view=None):
     ask("after", f"終点は「{card['stop']}」。その後に、別の出来事が続いているか", ("yes", "no"))
     ask("new", "上の正本とカードに無い、後の話を縛る新しい事実（家族、過去、地名、組織、能力、約束、名前）を全部挙げる。描写のための小物は挙げない",
         items="[{\"text\": \"…\", \"quote\": \"…\"}]")
-    return dict(scene=card["id"], draft=digest(body)[:16], items=items)
+    return dict(scene=card["id"], draft=mark(body), items=items)
+
+
+def told(work, card):
+    """作者がすでに書いている文の索引。事実のほか、人物・伏線・カードの文も含む。"""
+    docs = {f"fact:{k}": f["text"] for k, f in work.facts.items()}
+    docs.update({f"cover:{k}": f["secret"]["cover"] for k, f in work.facts.items() if f.get("secret", {}).get("cover")})
+    docs.update({f"thread:{k}": t["text"] for k, t in work.threads.items()})
+    for who, p in work.people.items():
+        look = "、".join(f"{k}は{v}" for k, v in p.get("look", {}).items())
+        docs[f"who:{who}"] = " ".join([p["name"], *p.get("aka", []), p.get("role", ""), p.get("voice", ""), p.get("want", ""), p.get("limit", ""), p.get("belief", ""), look])
+    docs["card"] = " ".join([card["goal"], card.get("turn", ""), card["stop"], card.get("place", ""), *(b["do"] for b in card["beats"]), *(t.get("as", "") for t in card.get("threads", []))])
+    return Index(docs, Lexicon(work.words)), docs
 
 
 class Judge:
@@ -90,11 +110,12 @@ def judge(work, card, body, answers):
         unanswered.append(key)
         j.found.append(make("unanswered", None, "", f"{key}：{why}", claim=True))
 
-    index = of_work(work)
+    index, docs = told(work, card)
 
     def known(text):
         keys = terms(text)
-        return any(len(keys & terms(work.facts[k]["text"])) >= 0.6 * len(keys) for k, _ in index.search(text, 3)) if keys else True
+        near = [terms(docs[k]) for k, _ in index.search(text, 3)]
+        return not keys or any(len(keys & t) >= 0.6 * len(keys) for t in near) or len(keys & sum(near, Counter())) >= 0.8 * len(keys)
 
     done = {}
     for item in want["items"]:
@@ -159,7 +180,7 @@ def file(work, card, body, answers):
     """答えを保存し、突き合わせた結果を返す。"""
     result = judge(work, card, body, answers)
     require(result["status"] != "stale", "確認票が、別の稿に対する答えになっている")
-    save(path(work, card["id"]), dict(scene=card["id"], draft=digest(body)[:16], answers=answers["answers"]))
+    save(path(work, card["id"]), dict(scene=card["id"], draft=mark(body), answers=answers["answers"]))
     return result
 
 
@@ -173,4 +194,4 @@ def latest(work, card, body):
     return dict(status=result["status"], errors=errors, findings=result["findings"])
 
 
-__all__ = ["file", "judge", "latest", "norm", "path", "sheet"]
+__all__ = ["file", "judge", "latest", "mark", "norm", "path", "sheet"]

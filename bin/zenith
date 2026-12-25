@@ -1,0 +1,10 @@
+#!/bin/sh
+# スキルのフォルダにある本体を呼ぶだけの入口。導入作業は要らない。
+here=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+for py in python3 python; do
+  if command -v "$py" >/dev/null 2>&1 && "$py" -c 'import sys; sys.exit(sys.version_info < (3, 10))' >/dev/null 2>&1; then
+    exec "$py" "$here/skills/zenith-novel/scripts/zenith.py" "$@"
+  fi
+done
+echo "zenith: Python 3.10 以上が要る" >&2
+exit 2

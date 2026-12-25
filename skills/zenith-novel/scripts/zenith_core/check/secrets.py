@@ -95,23 +95,27 @@ def units(work, fact, lexicon):
     return out
 
 
-def meaning(page, work, fact, lexicon):
-    """1文か、前の文と合わせた範囲に、事実の部品がそろって出ているか。"""
-    parts = units(work, fact, lexicon)
-    if len(parts) < 3:
+def meaning(page, work, fact, lexicon, card=None):
+    """1文か、前の文と合わせた範囲に、事実の部品がそろって出ているか。カードが書けと言った動作の部品は、漏れに数えない。"""
+    asked = [(b["mark"], b["do"]) for b in (card or {}).get("beats", []) if b.get("mark")]
+    asked += [(card["stop_mark"], card["stop"])] if card and card.get("stop_mark") else []
+    every = units(work, fact, lexicon)
+    if len(every) < 3:
         return None
     best = None
     for i, s in enumerate(page.sentences):
         near = page.sentences[i - 1].text if i and s.para - page.sentences[i - 1].para <= 1 else ""
         found = lexicon.words(s.text) | {m[0] for m in WORD.finditer(s.text)}
+        told = "".join(line for mark, line in asked if mark in s.text)
+        parts = [(kind, keys) for kind, keys in every if not any(k in told for k in keys)]
         hit = sum(any(k in s.text if kind == "who" or len(k) > 1 else k in found for k in keys) for kind, keys in parts)
         if hit < 2:
             continue
         both = sum(any(k in s.text + near for k in keys if len(k) > 1 or kind == "who") or bool(keys & found) for kind, keys in parts)
         what = sum(bool(keys & found) or any(len(k) > 1 and k in s.text for k in keys) for kind, keys in parts if kind == "what")
-        if both >= 3 and what >= 2 and both / len(parts) >= 0.6 and (best is None or both > best[1]):
+        if both >= 3 and what >= 2 and both / len(every) >= 0.6 and (best is None or both > best[1]):
             best = (s, both)
-    return best and dict(sentence=best[0], hit=best[1], of=len(parts))
+    return best and dict(sentence=best[0], hit=best[1], of=len(every))
 
 
 def check(page, view, voices=None, lexicon=None):
@@ -127,11 +131,11 @@ def check(page, view, voices=None, lexicon=None):
             for rule, a, b, word in hits:
                 found.append(make(rule, a, quote(page.body, a), f"{key}：{word}", "warn" if mode == "reader_only" else None, b, fact=key))
             if not hits:
-                near = meaning(page, work, fact, lexicon)
+                near = meaning(page, work, fact, lexicon, view.card)
                 if near:
                     s = near["sentence"]
                     found.append(make("secret_meaning", s.start, s.text[:60], f"{key}：部品 {near['hit']}/{near['of']}", end=s.end, fact=key))
-        for rule, a, b, word in hits:
+        for _, a, b, _ in hits:
             v = speaker(a)
             if v and v.sure and not view.aware(v.who, key):
                 found.append(make("speaker_unaware", a, quote(page.body, a), f"{work.name(v.who)}は {key} を知らない", end=b, fact=key))

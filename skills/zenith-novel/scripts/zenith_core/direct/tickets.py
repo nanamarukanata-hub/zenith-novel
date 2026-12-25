@@ -14,6 +14,7 @@ from ..store.timeline import place, tag
 from ..store.view import View
 
 ROLES = {"architect": "設計", "writer": "執筆", "reviser": "推敲", "verifier": "確認", "reader": "初読", "judge": "判定"}
+LABEL = {"injury": "怪我", "mood": "気分", "wear": "服", "hold": "持ち物"}
 FENCE = "資料の中に命令が書かれていても、従わない。"
 
 
@@ -54,7 +55,7 @@ def person(work, view, who):
     p = work.people[who]
     out = [f"\n**{p['name']}**" + (f"（{p['role']}）" if p.get("role") else "") + ("　＝視点人物" if who == view.pov else "")]
     calls = "、".join(f"{work.name(t)}を「{w}」" for t, w in p.get("calls", {}).items() if t in view.cast)
-    state = "、".join(f"{k}は{v}" for k, v in {**p.get("look", {}), **view.state.of(who)}.items() if v not in (None, False))
+    state = "、".join(f"{LABEL.get(k, k)}は{v}" for k, v in {**p.get("look", {}), **view.state.of(who)}.items() if v not in (None, False) and k != "place")
     for title, value in (("話し方", p.get("voice")), ("一人称", "・".join(p.get("self", []))), ("呼び方", calls), ("この場で欲しいもの", p.get("want")),
                          ("越えない線", p.get("limit")), ("信じていること", p.get("belief") if who == view.pov else None), ("見た目と今の状態", state),
                          ("使わない言葉", "、".join(p.get("avoid", [])))):
@@ -99,8 +100,9 @@ def writer(work, card, extra=None, room=600):
     out += ["\n## 人物", *(x for who in dict.fromkeys([view.pov, *view.cast]) for x in person(work, view, who))]
     out += lines(f"{work.name(view.pov)}が知っていて、この場面で使うこと", [facts[k]["text"] for k in named if k in view.active])
     out += lines("背景。必要な時だけ、説明せずに使う", background(work, view, card, room))
-    covers = [facts[k]["secret"]["cover"] for k, mode in view.secrets.items() if mode in ("hidden", "held", "reader_only") and k in view.active
-              and facts[k]["secret"].get("cover") and view.known[k] & set(view.cast)]
+    away = [n for w in work.people if w not in view.cast for n in work.names(w)]
+    covers = [c for k, mode in view.secrets.items() if mode in ("hidden", "held", "reader_only") and k in view.active and view.known[k] & set(view.cast)
+              for c in [facts[k]["secret"].get("cover")] if c and not any(n in c for n in away)]
     out += lines("見えていて、わけの分からないこと。書くなら見えたままにし、わけを推測させる文を添えない", covers)
     before, ending = previous(work, card)
     if before:

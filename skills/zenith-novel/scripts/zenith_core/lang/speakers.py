@@ -32,7 +32,7 @@ def attribute(page, work, cast):
     subject = re.compile(rf"(?:^|[。、])\s*(?:[^。、「」]{{0,8}}、)?{name}[はがも]")
     calls = {}
     for who in cast:
-        for other, word in work.people[who].get("calls", {}).items():
+        for word in work.people[who].get("calls", {}).values():
             calls.setdefault(word, set()).add(who)
     spoken = [i for i, p in enumerate(page.pieces) if p.kind == "say"]
     out = {i: Voice(page.pieces[i]) for i in spoken}

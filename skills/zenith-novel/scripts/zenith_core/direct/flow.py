@@ -1,7 +1,7 @@
 """作品が、いまどの工程にあるか。保存せず、ファイルから毎回読み取る。会話が切れても続きから入れる。"""
 import re
 
-from ..base import digest, load, read_text, require, save
+from ..base import load, read_text, require, save
 from ..check import claims, inspect
 from ..check.gap import planned
 from ..check.patch import replace
@@ -21,6 +21,10 @@ def accepted(work, branch=None):
 def proposals(work):
     folder = work.root / "plan" / "proposals"
     return sorted(folder.glob("*.json")) if folder.is_dir() else []
+
+
+def load_or(path):
+    return load(path) if path.is_file() else {}
 
 
 def rounds(work, key):
@@ -58,8 +62,11 @@ def scene_step(work, card):
     if result["claims"] in ("none", "stale", "incomplete"):
         return dict(scene=key, role="verifier", why="確かめる役の照合が、この稿にまだ無い" if result["claims"] != "incomplete" else "確認票に、答えの無い項目がある",
                     draft=past[-1].name, save=f"zenith verify {key} 答えの JSON")
+    if work.config.get("reader") and load_or(work.root / "reports" / f"{key}.reader.json").get("draft") != claims.mark(body):
+        return dict(scene=key, role="reader", why="初めて読む人の感想を待っている", draft=past[-1].name, save=f"zenith read {key} 感想の JSON")
+    fresh = [f["detail"] for f in result["findings"] if f["rule"] == "new_fact"]
     warns = [f"{f['title']}：{f['quote'] or f['detail']}" for f in result["findings"] if f["severity"] == "warn"]
-    return dict(scene=key, role="author", why="確定を待っている", draft=past[-1].name, save=f"zenith accept {key}", 読み直す所=warns)
+    return dict(scene=key, role="author", why="確定を待っている", draft=past[-1].name, save=f"zenith accept {key}", 読み直す所=warns, 正本に加える候補=fresh)
 
 
 def step(work):
@@ -72,6 +79,15 @@ def step(work):
     if not waiting:
         return dict(role="architect", task="card", why="書く場面のカードが無い", save="plan/<場面ID>.json")
     return scene_step(work, waiting[0])
+
+
+def moves(work, ahead=0):
+    """手を付けられる仕事を、前から順に。ahead は、確定を待たずに先へ進む場面の数。"""
+    first = step(work)
+    if "scene" not in first or not ahead:
+        return [first]
+    waiting = [c for c in work.cards.values() if c["id"] not in accepted(work)][:ahead + 1]
+    return [scene_step(work, c) for c in waiting]
 
 
 def ticket(work, move):
@@ -126,7 +142,7 @@ def impressions(work, key, doc):
         for secret in view.barred():
             if traces(Flat(str(guess)), work.facts[secret]["secret"]):
                 leaks.append(f"{secret}：{guess}")
-    save(work.root / "reports" / f"{key}.reader.json", dict(scene=key, draft=digest(body)[:16], **{k: v for k, v in doc.items() if k not in ("scene", "draft")}))
+    save(work.root / "reports" / f"{key}.reader.json", dict(scene=key, draft=claims.mark(body), **{k: v for k, v in doc.items() if k not in ("scene", "draft")}))
     return dict(scene=key, 読者が言い当てた真相=leaks, 迷った所=[r.get("quote") for r in doc.get("lost", [])], 退屈した所=[r.get("quote") for r in doc.get("bored", [])], 続き=doc.get("next"))
 
 

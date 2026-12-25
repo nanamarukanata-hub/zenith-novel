@@ -22,9 +22,9 @@ def document(raw):
 
 def prose(raw):
     """返事の中の本文。囲みや、頭の一言を付けて返すモデルがある。"""
-    body = raw.strip()
+    body = raw.strip("\n\r\t ")  # 全角の字下げは残す
     fence = re.fullmatch(r"```\w*\n(.*?)\n?```", body, re.S)
     body = fence[1] if fence else body
-    body = re.sub(r"\A(?:#+[^\n]*\n+)+", "", body)
+    body = re.sub(r"\A(?:#+[^\n]*\n+)+", "", body.strip("\n"))
     body = re.sub(r"\A[^\n「『　]{0,40}(?:以下|こちら|承知|了解|本文です|執筆します)[^\n]*\n+(?:---+\n+)?", "", body)
     return re.sub(r"\n+---+\s*\Z", "", body).strip("\n") + "\n"

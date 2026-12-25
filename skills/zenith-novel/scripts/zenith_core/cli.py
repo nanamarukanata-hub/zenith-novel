@@ -107,16 +107,38 @@ def threads(a):
 
 
 # --- 工程 -------------------------------------------------------------------
-@command("next", "次の役と、その作業票", opt("--brief", action="store_true", help="作業票を出さず、次の一手だけ"))
+@command("next", "次の役の作業票を机（desk/）に置く", opt("--ahead", type=int, default=0, help="確定を待たずに、先の場面の票もいくつ出すか"),
+         opt("--brief", action="store_true", help="票を置かず、次の一手だけを見る"), opt("--print", action="store_true", dest="show", help="票の全文を画面に出す"))
 def next_(a):
-    from .direct import flow
+    from .direct import desk, flow
     work = work_of(a)
-    move = flow.step(work)
-    if a.brief or a.json:
-        return move if a.brief else dict(move, ticket=flow.ticket(work, move))
-    body = flow.ticket(work, move)
-    head = f"次は {move['role']}：{move['why']}\n終わったら：{move.get('save', '')}\n"
-    return head + (f"\n{body}" if body else pretty({k: v for k, v in move.items() if k not in ("role", "why", "save")}))
+    moves = flow.moves(work, a.ahead)
+    if a.show:
+        return flow.ticket(work, moves[0]) or pretty(moves[0])
+    out = moves if a.brief else [desk.lay(work, m) for m in moves if m["role"] != "author"] or moves
+    return out[0] if len(out) == 1 else out
+
+
+@command("take", "机に置かれた返事を受け取り、検査して保存する")
+def take(a):
+    from .direct import desk, flow
+    root = work_of(a).root
+    done = desk.take(root)
+    require(done, "机に返事が無い（desk/ の票と同じ名前で、.answer.txt か .answer.json を置く）")
+    from .store import Work
+    return dict(taken=done, next=flow.step(Work(root)))
+
+
+@command("learn", "作者の直しから、規則の候補を作る", opt("--least", type=int, default=2, help="何場面でそろったら候補にするか"))
+def learn(a):
+    from .direct.learn import study
+    return study(work_of(a), a.least)
+
+
+@command("mcp", "MCP サーバーとして待ち受ける（標準入出力）")
+def mcp(a):
+    from .connect.mcp import serve
+    serve(a.work or ".")
 
 
 @command("ticket", "役と場面を選んで、作業票を出す", opt("role", choices=["writer", "reviser", "verifier", "reader", "architect"]), opt("scene", nargs="?"))

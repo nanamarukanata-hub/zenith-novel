@@ -8,6 +8,8 @@ import tempfile
 import unicodedata
 
 LIMIT = 16 * 1024 * 1024
+UMASK = os.umask(0)
+os.umask(UMASK)
 
 
 class ZenithError(ValueError):
@@ -101,6 +103,8 @@ def write_text(path, value):
     try:
         with os.fdopen(handle, "w", encoding="utf-8", newline="\n") as stream:
             stream.write(value)
+        # mkstemp は本人だけが読める形で作る。元のファイルか、いつもの新規ファイルと同じ許可に戻す。
+        os.chmod(name, path.stat().st_mode & 0o777 if path.exists() else 0o666 & ~UMASK)
         os.replace(name, path)
     except BaseException:
         if os.path.exists(name):

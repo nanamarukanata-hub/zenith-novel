@@ -271,7 +271,8 @@ def world(page, view, lexicon):
         high, low = view.stock_before[key], view.stock_after[key]
         for s in page.sentences:
             for n, u, a, b in numbers(s.text):
-                if u != unit:
+                # 「一枚も使わない」は、残りの数ではない。
+                if u != unit or re.match(r"も[^。]*(?:ない|なかっ|ず|ませ)", s.text[b:]):
                     continue
                 direct = re.search(rf"(?:{name})[がはをも]?$", s.text[:a])
                 left = re.search(r"(?:まだ|もう|あと|残り(?:は|の)?)$", s.text[:a]) and any(x in page.body for x in names)

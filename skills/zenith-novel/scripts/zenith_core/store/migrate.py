@@ -117,5 +117,5 @@ def convert(files, out):
         (root / "script").mkdir(exist_ok=True)
         (root / "script" / (slug(docs["script"][0].stem, "script") + ".zs")).write_text(body, encoding="utf-8", newline="\n")
         moved.append("script")
-    Work(root).cards
+    require(Work(root).cards, "場面カードを移せなかった")
     return dict(root=str(root), moved=moved, scene=card["id"], notes=notes)
