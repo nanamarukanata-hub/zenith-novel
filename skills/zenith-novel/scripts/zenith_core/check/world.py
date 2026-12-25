@@ -42,7 +42,9 @@ def beats(page, view, script=False):
         if not mark:
             continue
         floor = -1 if script else max((done[a] for a in b.get("after", []) if a in done), default=-1)
-        spots = []
+        spots, verb = [], re.search(r"([一-龠々]+)[ぁ-ん]*[。]?$", b["do"])
+        # 「矢」のような名詞だけの印は、「矢では減らない」のように、同じ文の打ち消しが別の事のことがある。「船笛は鳴らなかった」は、その行動の打ち消し。
+        noun = re.fullmatch(r"[^ぁ-ん]+", mark) and not re.fullmatch(r".*[書読打切撃射]", mark)
         # 「頁を開い」と書いた印は、「頁を開こうと」「頁を開かず」も同じ動作として拾う。
         stem = re.sub(r"(?<=[一-龠々])[ぁ-ん]{1,2}$", "", mark)
         for m in re.finditer(re.escape(stem) + ("(?=[ぁ-ん])" if stem != mark else ""), body):
@@ -54,15 +56,19 @@ def beats(page, view, script=False):
                 spots.append((m.start(), "done" if refusal else polarity(text, m.start() - s.start, m.end() - s.start), s))
         later = [x for x in spots if x[0] > floor]
         good = [x for x in later if x[1] == "done"]
-        verb = re.search(r"([一-龠々]+)[ぁ-ん]*[。]?$", b["do"])
+        if noun and later and not any(x[1] != "done" and (verb and verb[1] in x[2].text or re.match("[はがをも]", body[x[0] + len(mark):]) and not x[2].text.startswith("もう")) for x in later):
+            done[b["id"]] = later[0][0]
+            if not good and later[0][1] != "unreal":
+                found.append(make("beat_" + later[0][1], later[0][0], later[0][2].text[:60], b["id"], "warn", end=later[0][2].end, beat=b["id"]))
+            continue
         if good:
-            done[b["id"]] = good[0][0]
+            done[b["id"]] = later[0][0] if noun else good[0][0]
             # 印の名詞は出ていても、肝心の動詞が打ち消されていることがある。
             if verb and verb[1] not in mark:
                 acts = [polarity(s.text, m.start(), m.end()) for s in page.sentences if s.start >= good[0][2].start
-                        for m in re.finditer(re.escape(verb[1]) + "[ぁ-ん]", s.text) if mark in s.text]
+                        for m in re.finditer("(?<![一-龠々])" + re.escape(verb[1]) + "[ぁ-ん]", s.text) if mark in s.text and not re.search(r"もう|これ以上|二度と|それきり", s.text)]
                 if acts and all(a in ("denied", "tried") for a in acts):
-                    s = next(s for s in page.sentences if mark in s.text and verb[1] in s.text and s.start >= good[0][2].start)
+                    s = next(s for s in page.sentences if mark in s.text and re.search("(?<![一-龠々])" + re.escape(verb[1]), s.text) and s.start >= good[0][2].start)
                     found.append(make("beat_denied" if "denied" in acts else "beat_tried", s.start, s.text[:60], b["id"], end=s.end, beat=b["id"]))
             continue
         if not spots:
@@ -84,7 +90,9 @@ def beats(page, view, script=False):
             s = page.at(first if first >= 0 else at)
             rest = [x for x in page.sentences if s and x.start >= s.end]
             size = sum(len(x.text) for x in rest)
-            if size > 60 or len(rest) > 3:
+            if size > len(body) * 0.4:
+                found.append(make("stop_missing", at, quote(body, at), f"{mark}。早い所にしか無い", end=at + len(mark)))
+            elif size > 60 or len(rest) > 3:
                 found.append(make("past_stop", rest[0].start, rest[0].text[:40], f"終点の後に {len(rest)}文 {size}字", end=len(body)))
     return found
 
@@ -257,9 +265,16 @@ def world(page, view, lexicon):
         text = work.facts[key]["text"]
         if key in view.barred():
             continue
+        # 「葛城は〜できない」は、その人だけの決まり。別の人の話には当てない。
+        owner = next((n for w in work.people for n in work.names(w) if re.match(rf"{re.escape(n)}[はがの]", text)), None)
         for m in re.finditer(r"([一-龠々ァ-ヶー]+)[はがもを]([一-龠々]+[ぁ-ん]{0,2}?)(?:ない|なかった|ません|られない|れない)", text):
             noun, stem = m[1], re.match(r"[一-龠々]+", m[2])[0]
+            # 「払い戻すと、払えない」のように、条件のついた決まりは、言い切りとは比べられない。
+            if re.search(r"(?:と|ば|たら|なら|ては|時は|時|間は|うちは)、[^。]*$", text[:m.start()]):
+                continue
             for s in page.sentences:
+                if owner and owner not in s.text:
+                    continue
                 hit = re.search(rf"{noun}[はがもを]([^。]{{0,8}}){stem}([ぁ-ん]*[^、。]*)", s.text)
                 if hit and not NEG.search(NOT_NEG.sub("〇", hit[2])) and not re.search(r"か[？?]?$|たら|れば|ても", hit[2]):
                     found.append(make("rule_conflict", s.start, s.text[:60], f"{key}：{text[:40]}", end=s.end, fact=key))

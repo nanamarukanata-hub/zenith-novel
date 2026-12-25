@@ -1,0 +1,5 @@
+[
+ {"work": "evals/duel/round2/works/scriptorium", "scene": "c05s1", "a": "evals/duel/round2/scriptorium.v1.txt", "b": "evals/duel/round2/scriptorium.v2.txt"},
+ {"work": "evals/duel/round2/works/bridge", "scene": "c06s2", "a": "evals/duel/round2/bridge.v1.txt", "b": "evals/duel/round2/bridge.v2.txt"},
+ {"work": "evals/duel/round2/works/theatre", "scene": "c01s1", "a": "evals/duel/round2/theatre.v1.txt", "b": "evals/duel/round2/theatre.v2.txt"}
+]

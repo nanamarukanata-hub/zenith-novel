@@ -1,3 +1,4 @@
+import contextlib
 import io
 import json
 from pathlib import Path
@@ -11,7 +12,8 @@ from zenith_core.base import ZenithError, load
 from zenith_core.connect import mcp
 from zenith_core.direct import desk, flow, learn
 from zenith_core.direct.extract import document, prose
-from zenith_core.judge import duel
+from zenith_core.cli import main as run
+from zenith_core.judge import ballot, duel
 from zenith_core.store import Work
 from zenith_core.store.commit import accept, adopt, put
 
@@ -177,6 +179,51 @@ class Duel(unittest.TestCase):
                 self.assertNotIn("order", Path(path).read_text(encoding="utf-8"))
                 (folder / f"duel.r{n}.judge.answer.json").write_text('{"winner": "tie"}', encoding="utf-8")
             self.assertEqual(duel.collect(folder)["winner"], "tie")
+
+
+class Ballot(unittest.TestCase):
+    def setUp(self):
+        self.box = tempfile.TemporaryDirectory()
+        self.addCleanup(self.box.cleanup)
+        self.root = Path(self.box.name)
+        for name, text in (("旧.txt", "　甲の稿。</script>\n"), ("新.txt", "　乙の稿。\n")):
+            (self.root / name).write_text(text, encoding="utf-8")
+        self.made = ballot.make(self.root / "用紙", [(self.root / "旧.txt", self.root / "新.txt")], "読み<くらべ")
+        self.key = json.loads((self.root / "用紙/鍵.json").read_text(encoding="utf-8"))
+        self.code = {c["side"]: code for code, c in self.key["pairs"]["1"].items()}
+
+    def vote(self, voter, pick, **more):
+        return json.dumps(dict(ballot=self.key["ballot"], voter=voter, votes=[dict(dict(pair="1", pick=self.code.get(pick, pick), first=self.code["a"], known=False, note="", seconds=[60, 60]), **more)]), ensure_ascii=False)
+
+    def count(self, *lines):
+        (self.root / "票.txt").write_text("\n".join(lines), encoding="utf-8")
+        return ballot.count(self.root / "用紙", [self.root / "票.txt"])
+
+    def test_the_paper_does_not_tell_who_wrote_what(self):
+        page = (self.root / "用紙/読みくらべ.html").read_text(encoding="utf-8")
+        for word in ("旧.txt", "新.txt", "読み<くらべ", "稿。</script>"):
+            self.assertNotIn(word, page)
+        data = json.loads(page.split('id="data">')[1].split("</script>")[0])
+        self.assertEqual([sorted(d) for d in data["pairs"][0]["drafts"]], [["code", "text"]] * 2)
+        self.assertNotIn("http", page)
+        with self.assertRaises(ZenithError):
+            ballot.make(self.root / "用紙", [(self.root / "旧.txt", self.root / "新.txt")])
+
+    def test_votes_are_counted_with_care(self):
+        r = self.count(self.vote("p", "b"), self.vote("p", "a"), self.vote("q", "same"), self.vote("r", "a", known=True), self.vote("s", "b", note="終わりの札"), "ありがとう", self.vote("t", "a").replace(self.key["ballot"], "ffff"))
+        self.assertEqual((r["a"], r["b"], r["same"], r["readers"], len(r["left"])), (0, 2, 1, 4, 4))
+        self.assertEqual((r["reading"], r["chance"], r["first_shown"]), ("この票数では、差があるとは言えない", 0.5, 0.0))
+        self.assertEqual(r["notes"], [dict(pair="1", side="b", note="終わりの札")])
+        self.assertEqual(self.count(*(self.vote(str(n), "b") for n in range(6)))["reading"], "差があると言ってよい")
+        self.assertEqual((ballot.chance(9, 3), ballot.chance(10, 2), ballot.chance(0, 0)), (0.146, 0.039, None))
+
+    def test_command(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(run(["duel", "ballot", str(self.root / "旧.txt"), str(self.root / "新.txt"), "--out", str(self.root / "二")]), 0)
+            (self.root / "依頼.txt").write_text("短い場面", encoding="utf-8")
+            self.assertEqual(run(["duel", "lay", str(self.root / "旧.txt"), str(self.root / "新.txt"), "--ask", str(self.root / "依頼.txt"), "--out", str(self.root / "机")]), 0)
+        self.assertTrue((self.root / "二/鍵.json").exists() and (self.root / "机/duel.r2.judge.md").exists())
 
 
 class Guard(Base):

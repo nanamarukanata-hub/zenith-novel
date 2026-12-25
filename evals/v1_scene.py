@@ -31,7 +31,7 @@ def scene(work, key, pool=None):
         facts=[dict(id=f["id"], work="w", key=f["id"], **{"from": 0}, layer="canon", value=f["text"], refs=["A"], seal=f.get("secret", {}).get("words", []),
                     known=[w for w in f.get("known", ["*"]) if w == "*" or w in cast]) for f in facts],
         stock=dict(view.stock_before),
-        beats=[dict(id=b["id"], actor=b["who"], action=b["do"], marker=b.get("mark", ""), after=b.get("after", []), requires=["w/" + n for n in b.get("needs", [])],
+        beats=[dict(id=b["id"], actor=b["who"], action=b["do"], marker=b.get("mark") or b["do"][:2], after=b.get("after", []), requires=["w/" + n for n in b.get("needs", [])],
                     spend=b.get("spend", {})) for b in card["beats"]])
 
 

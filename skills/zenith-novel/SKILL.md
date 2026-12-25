@@ -72,6 +72,7 @@ zenith adopt 提案    正本へ加える                ← 作者の承認が�
 | 台詞集から、その人物の実際の話し方を数える | `zenith lines --who 名前 --voice` |
 | ゲーム台本の全部の道を調べる。遊んで確かめる | `zenith script check`、`zenith script out --as play` |
 | 収録表、翻訳、Yarn・ink への書き出しと、他形式からの取り込み | `references/scenario-format.md` の「書き出しと取り込み」 |
+| 2つの稿を、書き手を伏せて比べる。人の読者に選んでもらう | `zenith duel lay 甲 乙 --scene 場面`、`zenith duel ballot 甲 乙`（用紙だけを渡し、鍵は渡さない） |
 | 1.x の scene.json などを移す | `zenith migrate scene.json threads.json --out 作品/` |
 
 ほかは `zenith --help`。

@@ -15,6 +15,18 @@ from zenith_core.recall.index import of_work
 BENCH = Path(__file__).resolve().parents[1] / "evals/bench"
 
 
+class Drafts(unittest.TestCase):
+    """比較のために実モデルが書いた稿。人が読んで正しい文を、誤りと言わない。"""
+
+    def test_no_false_errors(self):
+        duel = BENCH.parent / "duel/round2"
+        for name, scene in (("scriptorium", "c05s1"), ("bridge", "c06s2"), ("theatre", "c01s1")):
+            work = Work(duel / "works" / name)
+            for arm in ("v1", "v2"):
+                report = inspect(work, work.card(scene), (duel / f"{name}.{arm}.txt").read_text(encoding="utf-8"))
+                self.assertEqual([f for f in report["findings"] if f["severity"] == "error"], [], f"{name}.{arm}")
+
+
 class Bench(unittest.TestCase):
     """検定稿の基準。割ったら、規則を直すか、弱めるかを決める。"""
 

@@ -291,6 +291,28 @@ def lines(a):
     return dict(found=store.search(a.query, a.who, a.title, a.scene, a.limit))
 
 
+@command("duel", "書き手を伏せた2稿の比較：lay 判定役の票、collect その集計、ballot 人に渡す投票用紙、count 票の集計",
+         opt("do", choices=["lay", "collect", "ballot", "count"]), opt("files", nargs="*", help="lay は2稿、ballot は2稿ずつ、count は集めた答え"),
+         opt("--scene", help="lay：依頼の元になる場面カード"), opt("--ask", help="lay：カードの代わりに、依頼を書いたファイル"),
+         opt("--out", help="置き場所。省くと、作品の desk/ か reports/ballot/"), opt("--title", default="読みくらべ", help="ballot：用紙の見出し"))
+def duel(a):
+    from .judge import ballot
+    from .judge import duel as judge
+    work = work_of(a) if a.scene or not a.out else None
+    folder = Path(a.out) if a.out else work.root / ("desk" if a.do in ("lay", "collect") else "reports/ballot")
+    if a.do == "lay":
+        require(len(a.files) == 2, "比べる稿を2つ渡す")
+        require(a.scene or a.ask, "--scene か --ask が要る。依頼が無いと、約束を守ったかを見られない")
+        ask = judge.brief(work, work.card(a.scene)) if a.scene else read_text(a.ask)
+        return dict(tickets=judge.lay(folder, ask, *map(read_text, a.files)), next="2枚を、別々の判定役に渡す。返事がそろったら `zenith duel collect`")
+    if a.do == "collect":
+        return judge.collect(folder)
+    if a.do == "ballot":
+        require(a.files and len(a.files) % 2 == 0, "稿を、2つずつ渡す（1組目の甲 乙 2組目の甲 乙 …）")
+        return ballot.make(folder, list(zip(a.files[::2], a.files[1::2])), a.title)
+    return ballot.count(folder, a.files)
+
+
 @command("script", "台本：check 検査、ids 番号を振る、out 書き出す、read ほかの形から読む、lang 訳",
          opt("do", choices=["check", "ids", "out", "read", "lang"]), opt("files", nargs="*", help="省くと、作品の全場面と script/ の .zs"),
          opt("--as", dest="form", choices=["md", "csv", "xliff", "yarn", "ink", "play", "json"], help="md 読み合わせ、csv 収録、play 試遊"),
