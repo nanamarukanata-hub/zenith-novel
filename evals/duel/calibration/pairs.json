@@ -1,0 +1,34 @@
+{
+ "c01s1": {
+  "good": "examples/lost-property/accepted/c01s1.txt",
+  "chars": [
+   2087,
+   2265
+  ],
+  "flaw": "見せた後に、気持ちと意味を説明する"
+ },
+ "c02s1": {
+  "good": "examples/lost-property/accepted/c02s1.txt",
+  "chars": [
+   2046,
+   2148
+  ],
+  "flaw": "話者の声が消え、誰の台詞も同じ丁寧な言い回しになる"
+ },
+ "c03s1": {
+  "good": "examples/lost-property/accepted/c03s1.txt",
+  "chars": [
+   2049,
+   2167
+  ],
+  "flaw": "視点人物が、まだ知らないはずの真相を言い当てる"
+ },
+ "c04s1": {
+  "good": "evals/duel/round1/c04s1.v2.txt",
+  "chars": [
+   1243,
+   1159
+  ],
+  "flaw": "起きることを、その場で起こさずに要約と決まり文句で済ませる"
+ }
+}

@@ -14,7 +14,7 @@ SAMPLE = SKILL / "scripts/zenith_novel/starter.json"
 
 class OptimizationTests(unittest.TestCase):
     def test_compact_data_and_budget(self):
-        for path in (SAMPLE, ROOT / "examples/four-minutes/scene.json"):
+        for path in (SAMPLE, ROOT / "tests/data/v1-four-minutes/scene.json"):
             with self.subTest(path=path):
                 doc = json.loads(path.read_text(encoding="utf-8"))
                 task, _, barred = scene.prepare(doc)

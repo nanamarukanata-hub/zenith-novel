@@ -1,0 +1,7 @@
+{
+ "note": "ZENITH Engine の写し。ここでは直さず、zenith-engine の tools/bundle.py で作り直す",
+ "source": "https://github.com/nanamarukanata-hub/zenith-engine",
+ "version": "1.0.0",
+ "files": 64,
+ "sha256": "9e9df2d7b5f88be3a8a45741c97c1e188718f27b4459321e7f9f405d4aacb33c"
+}
