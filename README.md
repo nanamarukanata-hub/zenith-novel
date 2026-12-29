@@ -13,7 +13,7 @@ ZENITH Novel は、[**ZENITH Engine**](https://github.com/nanamarukanata-hub/zen
 | Hermes Agent | `hermes plugins install nanamarukanata-hub/zenith-engine` → `hermes plugins enable zenith-engine` |
 | そのほか | [ZENITH Engine の導入](https://github.com/nanamarukanata-hub/zenith-engine#導入) |
 
-1.x で作った `scene`・`threads`・`chronicle`・`turns` は、`zenith migrate` で作品フォルダへ移せる。台本の形で書く機能は無くなった。
+1.x で作った `scene`・`threads`・`chronicle`・`turns` は、`zenith migrate` で作品フォルダへ移せる。
 
 古い版は、[コミット `69782d5`](https://github.com/nanamarukanata-hub/zenith-novel/tree/69782d5)（1.7.0）で見られる。
 

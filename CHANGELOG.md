@@ -3,7 +3,6 @@
 ## 移転
 
 - 機能を [ZENITH Engine](https://github.com/nanamarukanata-hub/zenith-engine) へ移した。このリポジトリは案内だけにした。Claude Code では、導入済みの `zenith-novel` が `zenith-engine` へ引き継がれる。
-- 台本形式の機能は、引き継いでいない。
 
 ## 1.7.0
 
