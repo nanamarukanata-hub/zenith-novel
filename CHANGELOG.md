@@ -1,5 +1,10 @@
 # Changelog
 
+## 移転
+
+- 機能を [ZENITH Engine](https://github.com/nanamarukanata-hub/zenith-engine) へ移した。このリポジトリは案内だけにした。Claude Code では、導入済みの `zenith-novel` が `zenith-engine` へ引き継がれる。
+- 台本形式の機能は、引き継いでいない。
+
 ## 1.7.0
 
 - 日本語RP・長期連載用のRecall、Chronicle、承認済み記憶参照、V3カード取り込み、JP/RP資料、NotebookLM手動版を追加。
