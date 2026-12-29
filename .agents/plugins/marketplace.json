@@ -1,11 +1,20 @@
 {
   "name": "zenith-novel",
-  "interface": {"displayName": "ZENITH Novel"},
+  "interface": {
+    "displayName": "ZENITH Novel"
+  },
   "plugins": [
     {
-      "name": "zenith-novel",
-      "source": {"source": "local", "path": "./"},
-      "policy": {"installation": "AVAILABLE", "authentication": "ON_INSTALL"},
+      "name": "zenith-engine",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/nanamarukanata-hub/zenith-engine.git",
+        "ref": "main"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
       "category": "Writing"
     }
   ]
