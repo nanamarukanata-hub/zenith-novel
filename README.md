@@ -8,7 +8,7 @@ ZENITH Novel は、[**ZENITH Engine**](https://github.com/nanamarukanata-hub/zen
 
 | 使っている物 | すること |
 |---|---|
-| Claude Code | `/plugin marketplace update zenith-novel` の後、開き直す。名前は `zenith-engine` に変わる |
+| Claude Code | `/plugin marketplace update zenith-novel` → `/plugin install zenith-engine@zenith-novel` の後、開き直す |
 | Codex | `codex plugin marketplace upgrade zenith-novel` → `codex plugin add zenith-engine@zenith-novel` |
 | Hermes Agent | `hermes plugins install nanamarukanata-hub/zenith-engine` → `hermes plugins enable zenith-engine` |
 | そのほか | [ZENITH Engine の導入](https://github.com/nanamarukanata-hub/zenith-engine#導入) |
